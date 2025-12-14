@@ -135,6 +135,19 @@
                             </div>
                         </div>
                     </a>
+
+                    <!-- Manajemen Laci Kas -->
+                    <a href="{{ route('cash-drawer.management') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-emerald-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(16,185,129,0.6)] group-hover:scale-110 group-hover:bg-emerald-900 transition-all duration-300 ring-4 ring-emerald-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">Laci Kas</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Buka/Tutup Kas</p>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </section>
 

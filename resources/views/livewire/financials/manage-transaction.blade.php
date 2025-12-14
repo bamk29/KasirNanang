@@ -5,14 +5,38 @@
             <p class="mt-1 text-sm text-gray-600">Daftar pemasukan dan pengeluaran manual, penjualan, dan pembelian stok.</p>
         </div>
         <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
-            <button wire:click="openModal" type="button" class="inline-flex items-center justify-center rounded-md border border-transparent bg-green-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-green-700">
-                + Tambah Transaksi
-            </button>
+            <div class="flex space-x-2">
+                <button wire:click="openToolsModal" wire:loading.attr="disabled" wire:loading.class="opacity-50 cursor-wait" type="button" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    <svg wire:loading.remove wire:target="openToolsModal" class="h-5 w-5 mr-2 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <svg wire:loading wire:target="openToolsModal" class="animate-spin -ml-1 mr-2 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Tools
+                </button>
+                <button wire:click="openModal" type="button" class="inline-flex items-center justify-center rounded-md border border-transparent bg-green-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Tambah Transaksi
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Filters -->
     <div class="mt-6 p-4 bg-white rounded-lg shadow">
+        <div class="flex flex-wrap gap-2 mb-4">
+            <button wire:click="setToday" class="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded border border-gray-200 transition-colors">
+                Hari Ini
+            </button>
+            <button wire:click="setThisMonth" class="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded border border-gray-200 transition-colors">
+                Bulan Ini
+            </button>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
                 <label for="startDate" class="block text-sm font-medium text-gray-700">Tanggal Mulai</label>
@@ -152,13 +176,28 @@
                             </div>
                             
                             <!-- Transaction ID (only for income) -->
-                            <div x-data="{ showTransactionId: $wire.entangle('type') }" x-show="showTransactionId === 'income'" x-cloak class="transition-all duration-300">
-                                <label for="salesTransactionId" class="block text-sm font-medium text-gray-700">
-                                    ID Transaksi POS <span class="text-gray-500 text-xs">(Opsional)</span>
-                                </label>
-                                <input type="number" wire:model.defer="salesTransactionId" id="salesTransactionId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 123">
-                                <p class="text-xs text-gray-500 mt-1">Link ke transaksi penjualan POS</p>
-                                @error('salesTransactionId') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            <!-- Transaction ID (only for income) -->
+                            <div x-data="{ showTransactionId: $wire.entangle('type'), usePos: {{ $salesTransactionId ? 'true' : 'false' }} }" 
+                                 x-init="$watch('usePos', value => { if(!value) $wire.set('salesTransactionId', null) })"
+                                 x-show="showTransactionId === 'income'" 
+                                 x-cloak 
+                                 class="transition-all duration-300 space-y-3 p-3 bg-gray-50 rounded-md border border-gray-200">
+                                
+                                <div class="flex items-center">
+                                    <input id="usePos" type="checkbox" x-model="usePos" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                                    <label for="usePos" class="ml-2 block text-sm text-gray-900 font-medium">
+                                        Hubungkan dengan Transaksi Penjualan?
+                                    </label>
+                                </div>
+                                
+                                <div x-show="usePos" x-transition>
+                                    <label for="salesTransactionId" class="block text-sm font-medium text-gray-700">
+                                        ID Transaksi POS
+                                    </label>
+                                    <input type="number" wire:model.defer="salesTransactionId" id="salesTransactionId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 123">
+                                    <p class="text-xs text-gray-500 mt-1">Link ke transaksi penjualan POS</p>
+                                    @error('salesTransactionId') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                                </div>
                             </div>
                             
                             <div>
@@ -204,6 +243,139 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+    <!-- Tools Modal -->
+    <div x-data="{ showTools: $wire.entangle('showToolsModal') }" 
+         x-show="showTools" 
+         x-cloak 
+         class="fixed z-50 inset-0 overflow-y-auto" 
+         aria-labelledby="modal-title" 
+         role="dialog" 
+         aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen p-4 text-center sm:p-0">
+            <!-- Backdrop -->
+            <div x-show="showTools" 
+                 @click="showTools = false"
+                 x-transition:enter="ease-out duration-300" 
+                 x-transition:enter-start="opacity-0" 
+                 x-transition:enter-end="opacity-100" 
+                 x-transition:leave="ease-in duration-200" 
+                 x-transition:leave-start="opacity-100" 
+                 x-transition:leave-end="opacity-0" 
+                 class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" 
+                 aria-hidden="true"></div>
+
+            <!-- Modal Panel -->
+            <div @click.stop
+                 x-transition:enter="ease-out duration-300" 
+                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
+                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" 
+                 x-transition:leave="ease-in duration-200" 
+                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" 
+                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
+                 class="relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-md w-full z-50">
+                
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-gray-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">Financial Tools</h3>
+                            
+                            <!-- Tabs -->
+                            <div class="mt-4 border-b border-gray-200">
+                                <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                                    <button wire:click="$set('activeTab', 'adjust')" 
+                                            class="{{ $activeTab === 'adjust' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                                        Atur Saldo
+                                    </button>
+                                    <button wire:click="$set('activeTab', 'reset')" 
+                                            class="{{ $activeTab === 'reset' ? 'border-red-500 text-red-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                                        Reset Data
+                                    </button>
+                                </nav>
+                            </div>
+
+                            <!-- Tab Content -->
+                            <div class="mt-4">
+                                @if($activeTab === 'adjust')
+                                    <div class="space-y-4">
+                                        <p class="text-sm text-gray-500">
+                                            Sistem akan membuat transaksi penyesuaian (income/expense) agar saldo akhir sesuai dengan target input Anda.
+                                        </p>
+                                        <div>
+                                            <label for="targetBalance" class="block text-sm font-medium text-gray-700">Saldo Seharusnya (Rp)</label>
+                                            <input type="number" wire:model.defer="targetBalance" id="targetBalance" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 15000000">
+                                            @error('targetBalance') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                @elseif($activeTab === 'reset')
+                                    <div class="space-y-4">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700">Dari Tanggal</label>
+                                                <input type="date" wire:model.live="resetStartDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700">Sampai Tanggal</label>
+                                                <input type="date" wire:model.live="resetEndDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-red-50 p-4 rounded-md">
+                                            <div class="flex">
+                                                <div class="flex-shrink-0">
+                                                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                                    </svg>
+                                                </div>
+                                                <div class="ml-3">
+                                                    <h3 class="text-sm font-medium text-red-800">Zona Bahaya</h3>
+                                                    <div class="mt-2 text-sm text-red-700">
+                                                        <p>Tindakan ini akan <strong>MENGHAPUS</strong> transaksi keuangan periode <strong>{{ \Carbon\Carbon::parse($resetStartDate)->format('d M Y') }} - {{ \Carbon\Carbon::parse($resetEndDate)->format('d M Y') }}</strong>.</p>
+                                                        <p class="mt-1 font-bold">Data penjualan (Struk/Penjualan) TIDAK akan terhapus, tetapi laporan keuangan akan menjadi 0.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mt-4 flex items-start">
+                                                <div class="flex items-center h-5">
+                                                    <input id="confirm_reset" wire:model.live="confirmReset" type="checkbox" class="focus:ring-red-500 h-4 w-4 text-red-600 border-gray-300 rounded">
+                                                </div>
+                                                <div class="ml-3 text-sm">
+                                                    <label for="confirm_reset" class="font-medium text-gray-700">Saya mengerti dan ingin melanjutkan reset.</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    @if($activeTab === 'adjust')
+                        <button wire:click="adjustBalance" type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Simpan Penyesuaian
+                        </button>
+                    @elseif($activeTab === 'reset')
+                        <button wire:click="resetData" 
+                                type="button" 
+                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                @if(!$confirmReset) disabled @endif>
+                            RESET SEMUA DATA
+                        </button>
+                    @endif
+                    <button wire:click="$set('showToolsModal', false)" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Batal
+                    </button>
+                </div>
             </div>
         </div>
     </div>

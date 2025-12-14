@@ -169,6 +169,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/giling-bakso', \App\Livewire\Financials\GilingBaksoDashboard::class)->name('financials.giling-bakso');
     });
 
+    // Cash Drawer Management
+    Route::get('/cash-drawer', \App\Livewire\CashDrawer\Management::class)
+        ->middleware(['auth'])
+        ->name('cash-drawer.management');
+
     //purchase-orders
     Route::get('/purchase-orders', PurchaseOrderList::class)->name('purchase-orders.index');
 

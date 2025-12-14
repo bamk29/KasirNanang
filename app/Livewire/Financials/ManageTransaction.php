@@ -52,6 +52,20 @@ class ManageTransaction extends Component
         $this->date = now()->format('Y-m-d');
     }
 
+    public function setToday()
+    {
+        $this->startDate = now()->format('Y-m-d');
+        $this->endDate = now()->format('Y-m-d');
+        $this->applyFilters(); // Auto apply
+    }
+
+    public function setThisMonth()
+    {
+        $this->startDate = now()->startOfMonth()->format('Y-m-d');
+        $this->endDate = now()->endOfMonth()->format('Y-m-d');
+        $this->applyFilters();
+    }
+
     public function applyFilters()
     {
         $this->resetPage();
@@ -128,10 +142,89 @@ class ManageTransaction extends Component
         $this->dispatch('financialsUpdated');
     }
 
+    // Tools Properties
+    public $showToolsModal = false;
+    public $activeTab = 'adjust';
+    public $targetBalance;
+    public $confirmReset = false;
+    public $resetStartDate;
+    public $resetEndDate;
+
+    public function openToolsModal()
+    {
+        $this->showToolsModal = true;
+        $this->activeTab = 'adjust';
+        $this->confirmReset = false;
+        $this->targetBalance = null;
+        // Initialize reset dates from global filters
+        $this->resetStartDate = $this->startDate;
+        $this->resetEndDate = $this->endDate;
+    }
+
+    public function adjustBalance()
+    {
+        $this->validate([
+            'targetBalance' => 'required|numeric|min:0',
+        ]);
+
+        // Calculate current balance
+        $income = FinancialTransaction::where('business_unit', $this->businessUnit)
+            ->where('type', 'income')
+            ->sum('amount');
+            
+        $expense = FinancialTransaction::where('business_unit', $this->businessUnit)
+            ->where('type', 'expense')
+            ->sum('amount');
+            
+        $currentBalance = $income - $expense;
+        $diff = $this->targetBalance - $currentBalance;
+        
+        if ($diff == 0) {
+            $this->dispatch('show-alert', ['type' => 'info', 'message' => 'Saldo sudah sesuai, tidak ada perubahan.']);
+            return;
+        }
+
+        // Create adjustment transaction
+        FinancialTransaction::create([
+            'business_unit' => $this->businessUnit,
+            'user_id' => auth()->id(),
+            'type' => $diff > 0 ? 'income' : 'expense',
+            'category' => 'penyesuaian_saldo',
+            'amount' => abs($diff),
+            'description' => 'Penyesuaian Saldo Manual (Target: Rp ' . number_format($this->targetBalance, 0, ',', '.') . ')',
+            'date' => now(),
+        ]);
+
+        $this->showToolsModal = false;
+        $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Saldo berhasil disesuaikan.']);
+        $this->dispatch('financialsUpdated');
+    }
+
+    public function resetData()
+    {
+        if (!$this->confirmReset) {
+            return;
+        }
+
+        // Delete transactions within the selected date range
+        $deletedCount = FinancialTransaction::where('business_unit', $this->businessUnit)
+            ->whereBetween('date', [$this->resetStartDate, $this->resetEndDate])
+            ->delete();
+
+        $this->showToolsModal = false;
+        $this->confirmReset = false;
+        
+        $start = \Carbon\Carbon::parse($this->resetStartDate)->format('d M Y');
+        $end = \Carbon\Carbon::parse($this->resetEndDate)->format('d M Y');
+
+        $this->dispatch('show-alert', ['type' => 'success', 'message' => "Berhasil menghapus $deletedCount transaksi periode $start - $end."]);
+        $this->dispatch('financialsUpdated');
+    }
+
     public function render()
     {
         $query = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('category', '!=', 'saldo_awal')
+            // ->where('category', '!=', 'saldo_awal') // Commented out to potentially show opening balance if needed
             ->whereBetween('date', [$this->startDate, $this->endDate])
             ->when($this->typeFilter, function ($q) {
                 $q->where('type', $this->typeFilter);
