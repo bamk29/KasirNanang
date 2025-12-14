@@ -15,8 +15,8 @@ class ManageTransaction extends Component
     // Form properties
     public $showModal = false;
     public $transactionId;
-    public $selectedBusinessUnit; // User can override
-    public $salesTransactionId; // Link to POS transaction for income
+    public $selectedBusinessUnit;
+    public $salesTransactionId;
     public $type = 'expense';
     public $amount;
     public $description;
@@ -46,7 +46,7 @@ class ManageTransaction extends Component
     public function mount($businessUnit)
     {
         $this->businessUnit = $businessUnit;
-        $this->selectedBusinessUnit = $businessUnit; // Default to current
+        $this->selectedBusinessUnit = $businessUnit;
         $this->startDate = now()->startOfMonth()->format('Y-m-d');
         $this->endDate = now()->endOfMonth()->format('Y-m-d');
         $this->date = now()->format('Y-m-d');
@@ -81,28 +81,27 @@ class ManageTransaction extends Component
     {
         $validatedData = $this->validate();
         
-        // Use current business unit context
         $data = array_merge($validatedData, [
             'business_unit' => $this->businessUnit,
         ]);
         
-        // Add sales transaction ID if this is income
         if ($this->type === 'income' && $this->salesTransactionId) {
             $data['transaction_id'] = $this->salesTransactionId;
         }
         
         if ($this->transactionId) {
-            // Update existing transaction
             $transaction = FinancialTransaction::findOrFail($this->transactionId);
             $transaction->update($data);
             $message = 'Transaksi berhasil diupdate.';
         } else {
-            // Create new transaction
             $data['user_id'] = auth()->id();
             FinancialTransaction::create($data);
-            $message = 'Transaksi berhasil ditambahkan.';\n        }\n\n        $this->showModal = false;
+            $message = 'Transaksi berhasil ditambahkan.';
+        }
+
+        $this->showModal = false;
         $this->dispatch('show-alert', ['type' => 'success', 'message' => $message]);
-        $this->dispatch('financialsUpdated'); // Refresh parent dashboard and self
+        $this->dispatch('financialsUpdated');
     }
 
     public function editTransaction($id)

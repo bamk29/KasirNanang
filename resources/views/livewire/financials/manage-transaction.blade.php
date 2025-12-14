@@ -60,8 +60,7 @@
                         <td class="py-4 pl-4 pr-3 text-sm sm:pl-6">{{ $transaction->date->format('d M Y') }}</td>
                         <td class="px-3 py-4 text-sm text-gray-500">{{ Str::title(str_replace('_', ' ', $transaction->category)) }}</td>
                         <td class="px-3 py-4 text-sm text-gray-500">{{ $transaction->description }}</td>
-                        <td class="px-3 py-4 text-sm text-right font-medium"
-                            :class="$transaction->type === 'income' ? 'text-green-600' : 'text-red-600'">
+                        <td class="px-3 py-4 text-sm text-right font-medium {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
                             {{ $transaction->type === 'income' ? '+' : '-' }} Rp {{ number_format($transaction->amount, 0, ',', '.') }}
                         </td>
                         <td class="px-3 py-4 text-sm text-right space-x-2">
@@ -96,8 +95,8 @@
          aria-labelledby="modal-title" 
          role="dialog" 
          aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <!-- Backdrop with click to close -->
+        <div class="flex items-center justify-center min-h-screen p-4 text-center sm:p-0">
+            <!-- Backdrop -->
             <div x-show="show" 
                  @click="show = false"
                  x-transition:enter="ease-out duration-300" 
@@ -108,34 +107,42 @@
                  x-transition:leave-end="opacity-0" 
                  class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" 
                  aria-hidden="true"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <!-- Modal content with click.stop and max-height for scrolling -->
-            <div x-show="show" 
-                 @click.stop
+
+            <!-- Modal Panel -->
+            <div @click.stop
                  x-transition:enter="ease-out duration-300" 
                  x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
                  x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" 
                  x-transition:leave="ease-in duration-200" 
                  x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" 
                  x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
-                 class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full z-50 max-h-[90vh] flex flex-col">
-                <form wire:submit.prevent="saveTransaction" class="flex flex-col h-full">
-                    <!-- Modal header and content with scroll -->
-                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 overflow-y-auto flex-1">
-                        <div class="sm:flex sm:items-start">
-                            <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
-                                <svg class="h-6 w-6 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                 class="relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg w-full max-h-[85vh] flex flex-col z-50">
+                
+                <form wire:submit.prevent="saveTransaction" class="flex flex-col h-full overflow-hidden">
+                    <!-- Header -->
+                    <div class="bg-white px-4 py-3 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
+                        <div class="flex items-center gap-3">
+                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                                <svg class="h-6 w-6 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                                 </svg>
                             </div>
-                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                                <h3 class="text-lg leading-6 font-medium text-gray-900">{{ $transactionId ? 'Edit' : 'Tambah' }} Transaksi Manual</h3>
-                                <div class="mt-2">
-                                    <p class="text-sm text-gray-500">Catat pemasukan atau pengeluaran lain di luar transaksi otomatis.</p>
-                                </div>
+                            <div>
+                                <h3 class="text-lg font-medium text-gray-900">{{ $transactionId ? 'Edit' : 'Tambah' }} Transaksi</h3>
+                                <p class="text-xs text-gray-500">Catat pemasukan atau pengeluaran</p>
                             </div>
                         </div>
-                        <div class="mt-5 space-y-4">
+                        <button @click="show = false" type="button" class="text-gray-400 hover:text-gray-500">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Scrollable Content -->
+                    <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+                        <div class="space-y-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700">Jenis Transaksi</label>
                                 <select wire:model="type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
@@ -145,42 +152,54 @@
                             </div>
                             
                             <!-- Transaction ID (only for income) -->
-                            <div x-data="{ showTransactionId: $wire.entangle('type') }" x-show="showTransactionId === 'income'" x-cloak>
+                            <div x-data="{ showTransactionId: $wire.entangle('type') }" x-show="showTransactionId === 'income'" x-cloak class="transition-all duration-300">
                                 <label for="salesTransactionId" class="block text-sm font-medium text-gray-700">
                                     ID Transaksi POS <span class="text-gray-500 text-xs">(Opsional)</span>
                                 </label>
                                 <input type="number" wire:model.defer="salesTransactionId" id="salesTransactionId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 123">
-                                <p class="text-xs text-gray-500 mt-1">Link ke transaksi penjualan POS (lihat di Riwayat Transaksi)</p>
+                                <p class="text-xs text-gray-500 mt-1">Link ke transaksi penjualan POS</p>
                                 @error('salesTransactionId') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                             </div>
                             
                             <div>
                                 <label for="category" class="block text-sm font-medium text-gray-700">Kategori</label>
-                                <input type="text" wire:model.defer="category" id="category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: Gaji, Listrik, Sewa">
+                                <input type="text" wire:model.defer="category" id="category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: Gaji, Listrik">
                                 @error('category') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                             </div>
-                            <div>
-                                <label for="amount" class="block text-sm font-medium text-gray-700">Jumlah</label>
-                                <input type="number" wire:model.defer="amount" id="amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 150000">
-                                @error('amount') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="amount" class="block text-sm font-medium text-gray-700">Jumlah</label>
+                                    <input type="number" wire:model.defer="amount" id="amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="0">
+                                    @error('amount') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label for="date" class="block text-sm font-medium text-gray-700">Tanggal</label>
+                                    <input type="date" wire:model.defer="date" id="date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                                    @error('date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                                </div>
                             </div>
+
                             <div>
                                 <label for="description" class="block text-sm font-medium text-gray-700">Keterangan</label>
-                                <textarea wire:model.defer="description" id="description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea>
+                                <textarea wire:model.defer="description" id="description" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Deskripsi transaksi"></textarea>
                                 @error('description') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                            </div>
-                            <div>
-                                <label for="date" class="block text-sm font-medium text-gray-700">Tanggal</label>
-                                <input type="date" wire:model.defer="date" id="date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                                @error('date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                             </div>
                         </div>
                     </div>
-                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
+
+                    <!-- Sticky Footer -->
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 flex flex-row-reverse gap-2 border-t border-gray-200 flex-shrink-0">
+                        <button type="submit" class="inline-flex justify-center items-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:text-sm">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
                             Simpan
                         </button>
-                        <button @click="show = false" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        <button @click="show = false" type="button" class="inline-flex justify-center items-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:text-sm">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
                             Batal
                         </button>
                     </div>
