@@ -15,6 +15,7 @@ class Product extends Model
         'description',
         'category_id',
         'supplier_id',
+        'product_type',  // NEW: simple or bundle
         'stock',
         'box_stock',
         'retail_price',
@@ -68,6 +69,59 @@ class Product extends Model
     public function stockMovements()
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    /**
+     * Bundle product relationships
+     */
+    public function bundleComponents()
+    {
+        return $this->belongsToMany(
+            Product::class,
+            'product_components',
+            'bundle_product_id',
+            'component_product_id'
+        )->withPivot('quantity')->withTimestamps();
+    }
+
+    public function components()
+    {
+        return $this->hasMany(ProductComponent::class, 'bundle_product_id');
+    }
+
+    /**
+     * Check if this product is a bundle
+     */
+    public function isBundle(): bool
+    {
+        return $this->product_type === 'bundle';
+    }
+
+    /**
+     * Get available quantity
+     * For simple products: return stock
+     * For bundle products: calculate from components (virtual stock)
+     */
+    public function getAvailableQuantity(): float
+    {
+        if (!$this->isBundle()) {
+            return (float) $this->stock;
+        }
+        
+        // For bundles: calculate from components
+        $components = $this->bundleComponents;
+        if ($components->isEmpty()) {
+            return 0;
+        }
+        
+        $minAvailable = PHP_INT_MAX;
+        foreach ($components as $component) {
+            $neededQty = $component->pivot->quantity;
+            $availableUnits = floor($component->stock / $neededQty);
+            $minAvailable = min($minAvailable, $availableUnits);
+        }
+        
+        return $minAvailable == PHP_INT_MAX ? 0 : $minAvailable;
     }
 
     /**

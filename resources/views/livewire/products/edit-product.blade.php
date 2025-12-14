@@ -9,6 +9,31 @@
         <div class="bg-white rounded-lg shadow p-6">
             <h3 class="text-lg font-medium leading-6 text-gray-900 mb-6">Informasi Dasar</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Product Type Selector (Editable with Warning) -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tipe Produk</label>
+                    <div class="flex gap-4 mb-2">
+                        <label class="inline-flex items-center">
+                            <input type="radio" wire:model.live="product_type" value="simple" class="form-radio text-blue-600">
+                            <span class="ml-2">Produk Biasa</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" wire:model.live="product_type" value="bundle" class="form-radio text-blue-600">
+                            <span class="ml-2">Paket/Bundle</span>
+                        </label>
+                    </div>
+                    <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                        <p class="text-xs text-yellow-800">
+                            <strong>⚠️ Perhatian:</strong> 
+                            @if($product_type === 'simple')
+                                Mengubah ke Bundle akan menghapus komponen lama (jika ada) dan Anda harus setup ulang.
+                            @else
+                                Mengubah ke Simple akan menghapus semua komponen dan Anda harus set stok manual.
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                
                 <div>
                     <label for="name" class="block text-sm font-medium text-gray-700">Nama Produk</label>
                     <input type="text" id="name" wire:model="name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
@@ -90,8 +115,129 @@
             </div>
         </div>
 
-        <!-- Stok & Modal -->
-        <div class="bg-white rounded-lg shadow p-6">
+        <!-- Bundle Components (Only for bundle products) -->
+        @if($product_type === 'bundle')
+            <div class="bg-white rounded-lg shadow p-6 border-2 border-blue-200">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-lg font-medium leading-6 text-gray-900">Komponen Paket</h3>
+                        <p class="mt-1 text-sm text-gray-500">Kelola produk yang menjadi komponen paket ini</p>
+                    </div>
+                    <button type="button" wire:click="addComponent" class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Tambah Komponen
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    @if(empty($components))
+                        <div class="text-center py-8 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                            <p class="mt-2 text-sm text-gray-600">Belum ada komponen. Klik "Tambah Komponen" untuk menambahkan.</p>
+                        </div>
+                    @else
+                        @foreach($components as $index => $component)
+                            <div class="flex gap-3 items-start p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                <div class="flex-1">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Produk</label>
+                                    <select wire:model="components.{{ $index }}.product_id" class="block w-full rounded-md border-gray-300 shadow-sm">
+                                        <option value="">Pilih Produk...</option>
+                                        @foreach($availableProducts as $product)
+                                            <option value="{{ $product->id }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
+                                        @endforeach
+                                    </select>
+                                    @error("components.{$index}.product_id") 
+                                        <span class="text-red-500 text-xs">{{ $message }}</span> 
+                                    @enderror
+                                </div>
+                                <div class="w-32">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah</label>
+                                    <input type="number" 
+                                           wire:model="components.{{ $index }}.quantity" 
+                                           step="0.01" 
+                                           min="0.01"
+                                           class="block w-full rounded-md border-gray-300 shadow-sm"
+                                           placeholder="1">
+                                    @error("components.{$index}.quantity") 
+                                        <span class="text-red-500 text-xs">{{ $message }}</span> 
+                                    @enderror
+                                </div>
+                                <div class="pt-7">
+                                    <button type="button" 
+                                            wire:click="removeComponent({{ $index }})" 
+                                            class="inline-flex items-center p-2 border border-red-300 rounded-md text-red-700 bg-white hover:bg-red-50">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                        
+                        @error('components')
+                            <div class="text-red-500 text-sm">{{ $message }}</div>
+                        @enderror
+                    @endif
+                </div>
+                
+                <!-- Virtual Stock Calculator -->
+                @if(!empty($components))
+                    <div class="mt-6 space-y-3">
+                        <!-- Component Value Summary -->
+                        <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg">
+                            <h4 class="text-sm font-semibold text-gray-900 mb-3">💰 Nilai Komponen per Paket</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-xs text-gray-600 mb-1">Total Harga Jual Komponen:</p>
+                                    <p class="text-xl font-bold text-green-600">
+                                        Rp {{ number_format($this->totalComponentRetailPrice, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-600 mb-1">Total Modal Komponen:</p>
+                                    <p class="text-xl font-bold text-orange-600">
+                                        Rp {{ number_format($this->totalComponentCostPrice, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                            </div>
+                            @if($this->totalComponentRetailPrice > 0)
+                                <div class="mt-3 pt-3 border-t border-green-200">
+                                    <p class="text-xs text-gray-600">
+                                        💡 <strong>Saran:</strong> Set harga jual paket 
+                                        <strong class="text-green-700">lebih murah</strong> dari Rp {{ number_format($this->totalComponentRetailPrice, 0, ',', '.') }}
+                                        untuk menarik pembeli. Atau sama dengan total untuk convenience.
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                        
+                        <!-- Virtual Stock Display -->
+                        <div class="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-300 rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-900 mb-1">📦 Stok Paket Tersedia (Virtual)</h4>
+                                    <p class="text-xs text-gray-600">Dihitung otomatis dari stok komponen</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-3xl font-bold text-blue-600">
+                                        {{ $this->bundleAvailableQuantity }}
+                                    </div>
+                                    <div class="text-xs text-gray-500">paket</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
+
+        <!-- Stok & Modal (Only for simple products) -->
+        @if($product_type === 'simple')
+            <div class="bg-white rounded-lg shadow p-6">
             <h3 class="text-lg font-medium leading-6 text-gray-900 mb-6">Stok & Modal</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
@@ -123,8 +269,9 @@
                     @error('cost_price') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                     <p class="mt-1 text-xs text-gray-500">Rekomendasi Modal: <span class="font-semibold">Rp {{ number_format($this->getRecommendedCostPriceProperty(), 0, ',', '.') }}</span></p>
                 </div>
+                </div>
             </div>
-        </div>
+        @endif
 
         <div class="flex justify-end pt-4">
             <button type="button" wire:click="printQR" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-6 py-3 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 mr-3">

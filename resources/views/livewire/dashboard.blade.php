@@ -363,6 +363,19 @@
                         </div>
                     </a>
 
+                    <!-- Laporan Penggunaan Komponen -->
+                    <a href="{{ route('reports.component-usage') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-indigo-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(99,102,241,0.6)] group-hover:scale-110 group-hover:bg-indigo-900 transition-all duration-300 ring-4 ring-indigo-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">Komponen 📦</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Penggunaan bundle</p>
+                            </div>
+                        </div>
+                    </a>
+
                     <!-- Laporan Profit -->
                     <a href="{{ route('reports.daily-profit') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-green-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
                         <div class="flex flex-col items-center text-center space-y-4 relative z-10">
@@ -390,7 +403,7 @@
                     </a>
 
                     <!-- Laporan Inventaris -->
-                    <a href="{{ route('reports.inventory') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-red-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                    <a href="{{ route('reports.inventory') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-red-300 hover:bg-slate-50 transition-all duration-300 relative over flow">
                         <div class="flex flex-col items-center text-center space-y-4 relative z-10">
                             <div class="w-16 h-16 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(239,68,68,0.6)] group-hover:scale-110 group-hover:bg-red-900 transition-all duration-300 ring-4 ring-red-100 border-2 border-white">
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
@@ -398,6 +411,19 @@
                             <div>
                                 <h3 class="font-bold text-slate-800 group-hover:text-red-600 transition-colors">Inventaris</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Stok barang</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Laporan Selisih Stok -->
+                    <a href="{{ route('reports.stock-variance') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-amber-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(217,119,6,0.6)] group-hover:scale-110 group-hover:bg-amber-900 transition-all duration-300 ring-4 ring-amber-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-amber-600 transition-colors">Selisih Stok</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Deteksi anomali</p>
                             </div>
                         </div>
                     </a>
@@ -411,6 +437,19 @@
                             <div>
                                 <h3 class="font-bold text-slate-800 group-hover:text-orange-600 transition-colors">Hutang</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Piutang pelanggan</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Laporan Produk Terlaris -->
+                    <a href="{{ route('reports.product') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-cyan-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-cyan-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(6,182,212,0.6)] group-hover:scale-110 group-hover:bg-cyan-900 transition-all duration-300 ring-4 ring-cyan-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-cyan-600 transition-colors">Produk Terlaris</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Best sellers</p>
                             </div>
                         </div>
                     </a>

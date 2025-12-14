@@ -36,17 +36,112 @@ class LowStockMonitor extends Component
         return 'normal';
     }
 
+    /**
+     * Calculate daily sales velocity (average sold per day)
+     * Based on last 30 days of ACTUAL SALES from TransactionDetail
+     * Using TransactionDetail instead of StockMovement for better historical data
+     */
+    public function getDailySalesVelocity($productId)
+    {
+        $daysToAnalyze = 30;
+        $startDate = now()->subDays($daysToAnalyze)->startOfDay();
+        $endDate = now()->endOfDay();
+
+        // Query actual sales from TransactionDetail
+        $totalSold = \App\Models\TransactionDetail::where('product_id', $productId)
+            ->whereHas('transaction', function($query) use ($startDate, $endDate) {
+                $query->where('status', 'completed')
+                      ->whereBetween('created_at', [$startDate, $endDate]);
+            })
+            ->sum('quantity');
+
+        // Return daily average
+        return $totalSold / $daysToAnalyze;
+    }
+
+    /**
+     * Estimate days until stockout
+     * Returns number of days before stock reaches 0
+     */
+    public function getDaysUntilStockout($stock, $dailyVelocity)
+    {
+        if ($dailyVelocity <= 0) {
+            return null; // No sales = infinite days (or unknown)
+        }
+
+        return ceil($stock / $dailyVelocity);
+    }
+
+    /**
+     * Get reorder recommendation
+     * Returns: 'urgent', 'soon', 'normal', 'no_rush'
+     */
+    public function getReorderPriority($daysUntilStockout)
+    {
+        if ($daysUntilStockout === null) return 'no_data';
+        
+        if ($daysUntilStockout <= 3) return 'urgent';  // ≤ 3 days = URGENT
+        if ($daysUntilStockout <= 7) return 'soon';    // ≤ 7 days = SOON
+        if ($daysUntilStockout <= 14) return 'normal'; // ≤ 14 days = PLAN
+        return 'no_rush'; // > 14 days = No rush
+    }
+
     public function updatedSelectAll($value)
     {
         if ($value) {
-            $this->selectedProducts = $this->getLowStockQuery()->pluck('id')->map(fn($id) => (string) $id)->toArray();
+            // Select all products from current filtered list
+            $this->selectedProducts = $this->getFilteredProducts()->pluck('id')->map(fn($id) => (string) $id)->toArray();
         } else {
             $this->selectedProducts = [];
         }
     }
 
+    /**
+     * Get filtered products with velocity calculation
+     * Sort by URGENCY (days until stockout), not just quantity
+     */
+    public function getFilteredProducts()
+    {
+        // Get all products with sufficient stock movement data
+        $products = Product::with('supplier')->get();
+        
+        $productsWithPrediction = [];
+        
+        foreach ($products as $product) {
+            $dailyVelocity = $this->getDailySalesVelocity($product->id);
+            
+            // Skip products with no sales (no velocity = no urgency)
+            if ($dailyVelocity <= 0) {
+                continue;
+            }
+            
+            $daysUntilStockout = $this->getDaysUntilStockout($product->stock, $dailyVelocity);
+            
+            // Only show products that will run out within 30 days
+            // This is the smart filter: ignore slow-moving products
+            if ($daysUntilStockout === null || $daysUntilStockout > 30) {
+                continue;
+            }
+            
+            $product->daily_velocity = $dailyVelocity;
+            $product->days_until_stockout = $daysUntilStockout;
+            $product->reorder_priority = $this->getReorderPriority($daysUntilStockout);
+            
+            $productsWithPrediction[] = $product;
+        }
+        
+        // Sort by urgency: products running out fastest come first
+        usort($productsWithPrediction, function($a, $b) {
+            return $a->days_until_stockout <=> $b->days_until_stockout;
+        });
+        
+        return collect($productsWithPrediction);
+    }
+
     public function getLowStockQuery()
     {
+        // Deprecated: This old method is replaced by getFilteredProducts()
+        // Kept for backward compatibility if needed
         return Product::with('supplier')
             ->where('stock', '<=', self::THRESHOLD_WARNING)
             ->orderBy('stock', 'asc');
@@ -164,8 +259,23 @@ class LowStockMonitor extends Component
 
     public function render()
     {
+        $filteredProducts = $this->getFilteredProducts();
+        
+        // Manual pagination for collection
+        $perPage = 20;
+        $currentPage = request()->get('page', 1);
+        $offset = ($currentPage - 1) * $perPage;
+        
+        $paginatedProducts = new \Illuminate\Pagination\LengthAwarePaginator(
+            $filteredProducts->slice($offset, $perPage),
+            $filteredProducts->count(),
+            $perPage,
+            $currentPage,
+            ['path' => request()->url(), 'query' => request()->query()]
+        );
+        
         return view('livewire.inventory.low-stock-monitor', [
-            'products' => $this->getLowStockQuery()->paginate(20)
+            'products' => $paginatedProducts
         ]);
     }
 }

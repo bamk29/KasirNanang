@@ -72,7 +72,21 @@ class DailyReport extends Component
             $totalSales += $adjustedSubtotal;
 
             if ($detail->product) {
-                $cost = $detail->product->cost_price * $detail->quantity;
+                // Calculate actual cost (including bundle products)
+                $cost = 0;
+                if ($detail->product->product_type === 'bundle') {
+                    // Bundle: Calculate cost from components
+                    $bundleProduct = \App\Models\Product::with('bundleComponents')->find($detail->product_id);
+                    if ($bundleProduct) {
+                        foreach ($bundleProduct->bundleComponents as $component) {
+                            $cost += $component->cost_price * $component->pivot->quantity * $detail->quantity;
+                        }
+                    }
+                } else {
+                    // Simple product: use product cost_price
+                    $cost = $detail->product->cost_price * $detail->quantity;
+                }
+                
                 $totalCost += $cost;
                 
                 $profit = $adjustedSubtotal - $cost;
@@ -80,13 +94,22 @@ class DailyReport extends Component
 
                 // Product Performance Data
                 $productId = $detail->product_id;
+                
+                // For bundle products, calculate virtual stock instead of actual stock
+                $remainingStock = $detail->product->stock;
+                if ($detail->product->product_type === 'bundle') {
+                    $bundleProduct = \App\Models\Product::with('bundleComponents')->find($detail->product_id);
+                    $remainingStock = $bundleProduct ? $bundleProduct->getAvailableQuantity() : 0;
+                }
+                
                 $item = $productPerformance->get($productId, [
                     'product_name' => $detail->product->name,
-                    'remaining_stock' => $detail->product->stock,
+                    'product_type' => $detail->product->product_type ?? 'simple',
+                    'remaining_stock' => $remainingStock,
                     'total_quantity' => 0,
                     'total_sales' => 0,
                     'total_profit' => 0,
-                    'cost_price' => $detail->product->cost_price ?? 0,
+                    'cost_price' => 0, // Will be calculated based on type
                     'avg_selling_price' => 0,
                     'prices' => [],
                 ]);
@@ -95,6 +118,12 @@ class DailyReport extends Component
                 $item['total_sales'] += $adjustedSubtotal;
                 $item['total_profit'] += $profit;
                 $item['prices'][] = $adjustedPrice;
+                
+                // Calculate average cost per unit
+                if ($item['total_quantity'] > 0) {
+                    // Add this transaction's cost to running total
+                    $item['cost_price'] = ($item['cost_price'] * ($item['total_quantity'] - $detail->quantity) + $cost) / $item['total_quantity'];
+                }
 
                 $productPerformance->put($productId, $item);
             }
@@ -104,6 +133,12 @@ class DailyReport extends Component
             if (count($item['prices']) > 0) {
                 $item['avg_selling_price'] = collect($item['prices'])->avg();
             }
+            
+            // Calculate margin percentage
+            $item['margin_percentage'] = $item['total_sales'] > 0 
+                ? round(($item['total_profit'] / $item['total_sales']) * 100, 1) 
+                : 0;
+            
             unset($item['prices']);
             return $item;
         })->sortByDesc('total_profit')->values()->all();

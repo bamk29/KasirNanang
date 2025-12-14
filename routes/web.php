@@ -156,9 +156,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/debt', DebtReport::class)->name('reports.debt');
         Route::get('/product', ProductReport::class)->name('reports.product');
         Route::get('/reports/inventory', InventoryReport::class)->name('reports.inventory');
+        Route::get('/reports/stock-variance', \App\Livewire\Reports\StockVarianceReport::class)->name('reports.stock-variance');
         Route::get('/reports/transaction-history', TransactionHistory::class)->name('reports.transaction-history');
         Route::get('/reports/daily-profit', \App\Livewire\Reports\DailyProfitReport::class)->name('reports.daily-profit');
         Route::get('/reports/today-transaction', \App\Livewire\Reports\TodayTransaction::class)->name('reports.today-transaction');
+        Route::get('/reports/component-usage', \App\Livewire\Reports\ComponentUsageReport::class)->name('reports.component-usage');
         Route::get('/transaction', TransactionReport::class)->name('reports.transaction');
     });
 

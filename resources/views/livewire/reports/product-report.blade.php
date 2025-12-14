@@ -10,16 +10,30 @@
 
         <!-- Filters -->
         <div class="mt-6 p-4 bg-white rounded-lg shadow">
-            <div class="mb-4 flex space-x-2">
-                <button wire:click="setDateRange('today')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
-                    Hari Ini
-                </button>
-                <button wire:click="setDateRange('week')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
-                    Minggu Ini
-                </button>
-                <button wire:click="setDateRange('month')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
-                    Bulan Ini
-                </button>
+            <div class="mb-4 flex justify-between items-center">
+                <div class="flex space-x-2">
+                    <button wire:click="setDateRange('today')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
+                        Hari Ini
+                    </button>
+                    <button wire:click="setDateRange('week')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
+                        Minggu Ini
+                    </button>
+                    <button wire:click="setDateRange('month')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
+                        Bulan Ini
+                    </button>
+                </div>
+                
+                <!-- Comparison Toggle -->
+                <div class="flex items-center space-x-2">
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model.live="compareMode" class="sr-only peer">
+                        <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-700">Bandingkan Periode</span>
+                    </label>
+                    @if($compareMode)
+                        <span class="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-full">vs Periode Sebelumnya</span>
+                    @endif
+                </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
@@ -77,30 +91,94 @@
                         <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Peringkat</th>
                         <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Produk</th>
                         <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Kategori</th>
+                        @if($compareMode)
+                            <th scope="col" class="px-3 py-3.5 text-center text-sm font-semibold text-gray-900">Trend</th>
+                        @endif
                         <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Harga Rata²</th>
                         <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Jml Terjual</th>
                         <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Total Penjualan</th>
-                        <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Total Modal</th>
                         <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Total Keuntungan</th>
                         <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Margin</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 bg-white">
                     @forelse ($productsData as $index => $data)
-                        <tr>
+                        <tr class="hover:bg-gray-50">
                             <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">{{ $index + 1 }}</td>
-                            <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900">{{ $data['product_name'] }}</td>
+                            <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900">
+                                {{ $data['product_name'] }}
+                                @if(isset($data['product_type']) && $data['product_type'] === 'bundle')
+                                    <span class="ml-2 inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800">
+                                        📦 Bundle
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-3 py-4 text-sm text-gray-500">{{ $data['category_name'] }}</td>
+                            
+                            @if($compareMode)
+                                <td class="px-3 py-4 text-sm text-center">
+                                    @if($data['trend'] === 'up')
+                                        <span class="inline-flex items-center text-green-600 font-medium">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                                            </svg>
+                                            {{ number_format(abs($data['qty_change_percent']), 1) }}%
+                                        </span>
+                                    @elseif($data['trend'] === 'down')
+                                        <span class="inline-flex items-center text-red-600 font-medium">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/>
+                                            </svg>
+                                            {{ number_format(abs($data['qty_change_percent']), 1) }}%
+                                        </span>
+                                    @elseif($data['trend'] === 'stable')
+                                        <span class="inline-flex items-center text-gray-500 font-medium">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14"/>
+                                            </svg>
+                                            0%
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center text-blue-600 font-medium text-xs">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                            </svg>
+                                            NEW
+                                        </span>
+                                    @endif
+                                </td>
+                            @endif
+                            
                             <td class="px-3 py-4 text-sm text-right text-gray-500">Rp {{ number_format($data['avg_price'], 0, ',', '.') }}</td>
-                            <td class="px-3 py-4 text-sm text-right text-gray-500 font-medium">{{ number_format($data['total_quantity']) }}</td>
-                            <td class="px-3 py-4 text-sm text-right text-gray-500">Rp {{ number_format($data['total_sales'], 0, ',', '.') }}</td>
-                            <td class="px-3 py-4 text-sm text-right text-gray-500">Rp {{ number_format($data['total_cost'], 0, ',', '.') }}</td>
-                            <td class="px-3 py-4 text-sm text-right font-bold {{ $data['total_profit'] < 0 ? 'text-red-600' : 'text-green-600' }}">Rp {{ number_format($data['total_profit'], 0, ',', '.') }}</td>
+                            <td class="px-3 py-4 text-sm text-right font-medium">
+                                <div>{{ number_format($data['total_quantity']) }}</div>
+                                @if($compareMode && isset($data['prev_quantity']))
+                                    <div class="text-xs {{ $data['qty_change'] > 0 ? 'text-green-600' : ($data['qty_change'] < 0 ? 'text-red-600' : 'text-gray-400') }}">
+                                        {{ $data['qty_change'] > 0 ? '+' : '' }}{{ number_format($data['qty_change']) }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-3 py-4 text-sm text-right">
+                                <div>Rp {{ number_format($data['total_sales'], 0, ',', '.') }}</div>
+                                @if($compareMode && isset($data['sales_change_percent']))
+                                    <div class="text-xs {{ $data['sales_change'] > 0 ? 'text-green-600' : ($data['sales_change'] < 0 ? 'text-red-600' : 'text-gray-400') }}">
+                                        {{ $data['sales_change_percent'] > 0 ? '+' : '' }}{{ number_format($data['sales_change_percent'], 1) }}%
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-3 py-4 text-sm text-right font-bold {{ $data['total_profit'] < 0 ? 'text-red-600' : 'text-green-600' }}">
+                                <div>Rp {{ number_format($data['total_profit'], 0, ',', '.') }}</div>
+                                @if($compareMode && isset($data['profit_change_percent']))
+                                    <div class="text-xs {{ $data['profit_change'] > 0 ? 'text-green-600' : ($data['profit_change'] < 0 ? 'text-red-600' : 'text-gray-400') }}">
+                                        {{ $data['profit_change_percent'] > 0 ? '+' : '' }}{{ number_format($data['profit_change_percent'], 1) }}%
+                                    </div>
+                                @endif
+                            </td>
                             <td class="px-3 py-4 text-sm text-right {{ $data['margin_percentage'] < 0 ? 'text-red-600' : 'text-gray-500' }}">{{ number_format($data['margin_percentage'], 1) }}%</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada data penjualan produk untuk periode dan filter yang dipilih.</td>
+                            <td colspan="{{ $compareMode ? 10 : 9 }}" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada data penjualan produk untuk periode dan filter yang dipilih.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -118,22 +118,37 @@
                                 <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Harga Jual (Rata-rata)</th>
                                 <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Total Penjualan</th>
                                 <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Total Keuntungan</th>
+                                <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Margin %</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                             @forelse ($productSalesData as $data)
                                 <tr x-show="search === '' || '{{ strtolower($data['product_name']) }}'.includes(search.toLowerCase())">
-                                    <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">{{ $data['product_name'] }}</td>
+                                    <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
+                                        {{ $data['product_name'] }}
+                                        @if(isset($data['product_type']) && $data['product_type'] === 'bundle')
+                                            <span class="ml-2 inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800">
+                                                📦 Bundle
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="px-3 py-4 text-sm text-gray-500 font-medium">{{ number_format($data['total_quantity'], 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-gray-500 font-medium">{{ number_format($data['remaining_stock'], 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-gray-500">Rp {{ number_format($data['cost_price'], 0, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-gray-500">Rp {{ number_format($data['avg_selling_price'], 0, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-gray-500">Rp {{ number_format($data['total_sales'], 0, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-green-600 font-bold">Rp {{ number_format($data['total_profit'], 0, ',', '.') }}</td>
+                                    <td class="px-3 py-4 text-sm">
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium
+                                            {{ $data['margin_percentage'] >= 30 ? 'bg-green-100 text-green-800' : 
+                                               ($data['margin_percentage'] >= 15 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800') }}">
+                                            {{ number_format($data['margin_percentage'], 1) }}%
+                                        </span>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada produk yang terjual pada tanggal ini.</td>
+                                    <td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada produk yang terjual pada tanggal ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -241,9 +241,14 @@ class Cart extends Component
 
         // Validasi Stok (Prevent Negative Stock)
         foreach ($cart as $item) {
-            $product = Product::find($item['id']);
+            $product = Product::with('bundleComponents')->find($item['id']);
             if ($product) {
-                $availableStock = $product->stock;
+                // Calculate available stock (virtual for bundles, actual for simple)
+                if ($product->isBundle()) {
+                    $availableStock = $product->getAvailableQuantity();
+                } else {
+                    $availableStock = $product->stock;
+                }
 
                 // Jika sedang koreksi, tambahkan stok dari transaksi lama ke stok tersedia
                 if ($this->correctionTransactionId) {
@@ -253,13 +258,17 @@ class Cart extends Component
                     if ($oldTransaction && $oldTransaction->status !== 'cancelled') {
                         $oldDetail = $oldTransaction->details->where('product_id', $item['id'])->first();
                         if ($oldDetail) {
+                            // For bundles in correction, we need to recalculate available stock
+                            // since we already returned component stock when we cancelled
+                            // This is complex, so for now we'll just add the quantity back
                             $availableStock += $oldDetail->quantity;
                         }
                     }
                 }
 
                 if ($availableStock < $item['quantity']) {
-                    return $this->dispatch('show-alert', ['type' => 'error', 'message' => "Stok tidak cukup untuk produk: {$product->name}. Tersedia: {$availableStock}"]);
+                    $stockType = $product->isBundle() ? 'Stok Virtual (dari komponen)' : 'Stok';
+                    return $this->dispatch('show-alert', ['type' => 'error', 'message' => "Stok tidak cukup untuk produk: {$product->name}. {$stockType} Tersedia: {$availableStock}"]);
                 }
             }
         }
@@ -311,8 +320,8 @@ class Cart extends Component
                 $cartItems = collect($cart);
                 $productIds = $cartItems->pluck('id')->toArray();
                 
-                // 2. Pre-load all products in one query
-                $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+                // 2. Pre-load all products in one query (with bundle components if applicable)
+                $products = Product::with('bundleComponents')->whereIn('id', $productIds)->get()->keyBy('id');
 
                 $stockMovements = [];
                 $transactionDetails = [];
@@ -323,40 +332,81 @@ class Cart extends Component
                      $product = $products->get($item['id']);
                      
                      if ($product) {
-                        // Calculate new stock
                         $qty = (float) $item['quantity'];
-                        $currentStock = (float) $product->stock;
-                        $newStock = $currentStock - $qty;
                         
-                        // Prepare Stock Movement
-                        $stockMovements[] = [
-                            'product_id' => $product->id,
-                            'type' => 'sale',
-                            'quantity' => -$qty,
-                            'stock_before' => $currentStock,
-                            'stock_after' => $newStock,
-                            'description' => 'Transaction #' . $transaction->invoice_number,
-                            'reference_id' => $transaction->id,
-                            'user_id' => auth()->id(),
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
+                        // Check if this is a bundle product
+                        if ($product->isBundle()) {
+                            // Bundle product: Deduct component stocks instead
+                            $bundleComponents = $product->bundleComponents;
+                            
+                            foreach ($bundleComponents as $component) {
+                                $componentQty = $component->pivot->quantity * $qty;
+                                $currentStock = (float) $component->stock;
+                                $newStock = $currentStock - $componentQty;
+                                
+                                // Stock movement for component
+                                $stockMovements[] = [
+                                    'product_id' => $component->id,
+                                    'type' => 'sale',
+                                    'quantity' => -$componentQty,
+                                    'stock_before' => $currentStock,
+                                    'stock_after' => $newStock,
+                                    'description' => "Bundle '{$product->name}' x{$qty} (Transaction #{$transaction->invoice_number})",
+                                    'reference_id' => $transaction->id,
+                                    'user_id' => auth()->id(),
+                                    'created_at' => now(),
+                                    'updated_at' => now(),
+                                ];
+                                
+                                // Calculate box stock for component
+                                $newBoxStock = 0;
+                                if ($component->units_in_box > 0) {
+                                    $newBoxStock = floor($newStock / $component->units_in_box);
+                                }
+                                
+                                // Update component stock
+                                $productsToUpdate[$component->id] = [
+                                    'stock' => $newStock,
+                                    'box_stock' => $newBoxStock
+                                ];
+                                
+                                $productUsageIds[] = $component->id;
+                            }
+                        } else {
+                            // Simple product: Normal stock deduction (existing logic)
+                            $currentStock = (float) $product->stock;
+                            $newStock = $currentStock - $qty;
+                            
+                            // Prepare Stock Movement
+                            $stockMovements[] = [
+                                'product_id' => $product->id,
+                                'type' => 'sale',
+                                'quantity' => -$qty,
+                                'stock_before' => $currentStock,
+                                'stock_after' => $newStock,
+                                'description' => 'Transaction #' . $transaction->invoice_number,
+                                'reference_id' => $transaction->id,
+                                'user_id' => auth()->id(),
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
 
-                        // Prepare Bulk Update Data
-                        $newBoxStock = 0;
-                        if ($product->units_in_box > 0) {
-                            $newBoxStock = floor($newStock / $product->units_in_box);
+                            // Prepare Bulk Update Data
+                            $newBoxStock = 0;
+                            if ($product->units_in_box > 0) {
+                                $newBoxStock = floor($newStock / $product->units_in_box);
+                            }
+                            
+                            $productsToUpdate[$product->id] = [
+                                'stock' => $newStock,
+                                'box_stock' => $newBoxStock
+                            ];
+                            
+                            $productUsageIds[] = $product->id;
                         }
-                        
-                        $productsToUpdate[$product->id] = [
-                            'stock' => $newStock,
-                            'box_stock' => $newBoxStock
-                        ];
-                        
-                        $productUsageIds[] = $product->id;
                      }
 
-                     // Prepare Transaction Detail
+                     // Prepare Transaction Detail (same for both bundle and simple)
                      $transactionDetails[] = [
                         'transaction_id' => $transaction->id,
                         'product_id' => $item['id'],
