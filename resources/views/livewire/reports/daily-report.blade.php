@@ -124,7 +124,15 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                             @forelse ($productSalesData as $data)
-                                <tr x-show="search === '' || '{{ strtolower($data['product_name']) }}'.includes(search.toLowerCase())">
+                                <tr x-show="search === '' || 
+                                    '{{ strtolower($data['product_name']) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['starting_stock'] ?? 0, 2) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_quantity'], 2) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['remaining_stock'], 2) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_sales'], 0) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_profit'], 0) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['margin_percentage'], 1) }}'.includes(search.toLowerCase())"
+                                    x-cloak>
                                     <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
                                         {{ $data['product_name'] }}
                                         @if(isset($data['product_type']) && $data['product_type'] === 'bundle')

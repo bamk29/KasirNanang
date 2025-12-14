@@ -83,8 +83,18 @@
             </div>
         </div>
 
+        <!-- Search Input -->
+        <div class="mt-6 mb-4">
+            <input type="text" 
+                   x-data="{ search: '' }"
+                   x-model="$root.search"
+                   x-init="$root.search = ''"
+                   placeholder="🔍 Cari produk, kategori, penjualan, keuntungan..."
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+
         <!-- Data Table -->
-        <div wire:loading.remove class="-mx-4 mt-8 shadow ring-1 ring-black ring-opacity-5 sm:-mx-6 md:mx-0 md:rounded-lg overflow-x-auto">
+        <div wire:loading.remove class="-mx-4 mt-8 shadow ring-1 ring-black ring-opacity-5 sm:-mx-6 md:mx-0 md:rounded-lg overflow-x-auto" x-data="{ search: '' }">
             <table class="min-w-full divide-y divide-gray-300">
                 <thead class="bg-gray-50">
                     <tr>
@@ -103,7 +113,14 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 bg-white">
                     @forelse ($productsData as $index => $data)
-                        <tr class="hover:bg-gray-50">
+                        <tr class="hover:bg-gray-50"
+                            x-show="search === '' || 
+                                '{{ strtolower($data['product_name']) }}'.includes(search.toLowerCase()) ||
+                                '{{ strtolower($data['category_name'] ?? '') }}'.includes(search.toLowerCase()) ||
+                                '{{ number_format($data['total_sales'], 0) }}'.includes(search.toLowerCase()) ||
+                                '{{ number_format($data['total_profit'], 0) }}'.includes(search.toLowerCase()) ||
+                                '{{ number_format($data['total_quantity'], 2) }}'.includes(search.toLowerCase())"
+                            x-cloak>
                             <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">{{ $index + 1 }}</td>
                             <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900">
                                 {{ $data['product_name'] }}

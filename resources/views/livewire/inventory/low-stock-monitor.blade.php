@@ -52,7 +52,17 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
+    <!-- Search Input -->
+    <div class="mb-4">
+        <input type="text" 
+               x-data="{ search: '' }"
+               x-model="$root.search"
+               x-init="$root.search = ''"
+               placeholder="🔍 Cari produk, supplier, stok, pemakaian..."
+               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100" x-data="{ search: '' }">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead class="bg-gray-50 border-b">
@@ -115,7 +125,15 @@
                                 default => 'Tidak Ada Data'
                             };
                         @endphp
-                        <tr class="{{ $rowClass }} transition-colors">
+                        <tr class="{{ $rowClass }} transition-colors"
+                            x-show="search === '' || 
+                                '{{ strtolower($product->name) }}'.includes(search.toLowerCase()) ||
+                                '{{ strtolower($product->code ?? '') }}'.includes(search.toLowerCase()) ||
+                                '{{ strtolower($product->supplier->name ?? '') }}'.includes(search.toLowerCase()) ||
+                                '{{ number_format($product->stock, 2) }}'.includes(search.toLowerCase()) ||
+                                '{{ number_format($dailyVelocity, 2) }}'.includes(search.toLowerCase()) ||
+                                '{{ $daysUntilStockout ?? '' }}'.includes(search.toLowerCase())"
+                            x-cloak>
                             <td class="p-4">
                                 <input type="checkbox" value="{{ $product->id }}" wire:model.live="selectedProducts" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                             </td>
