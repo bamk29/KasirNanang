@@ -131,18 +131,17 @@
             </div>
         </div>
 
-        <!-- Search Input -->
-        <div class="mb-4">
-            <input type="text" 
-                   x-data="{ search: '' }"
-                   x-model="$root.search"
-                   x-init="$root.search = ''"
-                   placeholder="🔍 Cari tanggal, produk, kategori, penjualan, keuntungan..."
-                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-        </div>
+        <div x-data="{ search: '' }">
+            <!-- Search Input -->
+            <div class="mb-4">
+                <input type="text" 
+                       x-model="search"
+                       placeholder="🔍 Cari tanggal, produk, kategori, penjualan, keuntungan..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
 
-        <!-- Sales Data Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden print:shadow-none" x-data="{ search: '' }">
+            <!-- Sales Data Table -->
+            <div class="bg-white rounded-lg shadow overflow-hidden print:shadow-none">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
@@ -209,6 +208,7 @@
                 </table>
             </div>
         </div>
+        </div> <!-- Close Alpine x-data wrapper -->
     </div>
 
     <!-- ApexCharts -->
