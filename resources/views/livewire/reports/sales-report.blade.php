@@ -131,8 +131,18 @@
             </div>
         </div>
 
+        <!-- Search Input -->
+        <div class="mb-4">
+            <input type="text" 
+                   x-data="{ search: '' }"
+                   x-model="$root.search"
+                   x-init="$root.search = ''"
+                   placeholder="🔍 Cari tanggal, produk, kategori, penjualan, keuntungan..."
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+
         <!-- Sales Data Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden print:shadow-none">
+        <div class="bg-white rounded-lg shadow overflow-hidden print:shadow-none" x-data="{ search: '' }">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
@@ -155,7 +165,14 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse($salesData as $data)
-                            <tr class="hover:bg-gray-50">
+                            <tr class="hover:bg-gray-50"
+                                x-show="search === '' || 
+                                    '{{ strtolower($data['key']) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_sales'], 0) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_cost'], 0) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['total_profit'], 0) }}'.includes(search.toLowerCase()) ||
+                                    '{{ number_format($data['quantity'], 0) }}'.includes(search.toLowerCase())"
+                                x-cloak>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $data['key'] }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">Rp {{ number_format($data['total_sales'], 0, ',', '.') }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-500">Rp {{ number_format($data['total_cost'], 0, ',', '.') }}</td>
