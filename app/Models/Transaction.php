@@ -60,15 +60,32 @@ class Transaction extends Model
         // 1. Kembalikan Stok & Kurangi Popularitas
         foreach ($this->details as $detail) {
             if ($product = $detail->product) {
-                // Kembalikan stok menggunakan helper adjustStock
-                $product->adjustStock(
-                    $detail->quantity,
-                    'correction',
-                    'Cancel Transaction #' . $this->invoice_number,
-                    $this->id
-                );
+                // Check if bundle product
+                if ($product->isBundle()) {
+                    // Return component stock instead of bundle stock
+                    $product->load('bundleComponents'); // Ensure components are loaded
+                    
+                    foreach ($product->bundleComponents as $component) {
+                        $componentQty = $component->pivot->quantity * $detail->quantity;
+                        
+                        $component->adjustStock(
+                            $componentQty, // Return component quantity
+                            'correction',
+                            'Cancel Transaction #' . $this->invoice_number . ' (from bundle: ' . $product->name . ')',
+                            $this->id
+                        );
+                    }
+                } else {
+                    // Simple product: return stock normally
+                    $product->adjustStock(
+                        $detail->quantity,
+                        'correction',
+                        'Cancel Transaction #' . $this->invoice_number,
+                        $this->id
+                    );
+                }
                 
-                // Kurangi usage count
+                // Kurangi usage count (for both simple and bundle)
                 \App\Models\ProductUsage::where('product_id', $product->id)->decrement('usage_count');
             }
         }
