@@ -21,6 +21,14 @@ class StockVarianceReport extends Component
         $this->setDateRange('month');
     }
 
+    // Make filters reactive
+    public function updated($propertyName)
+    {
+        if (in_array($propertyName, ['startDate', 'endDate', 'categoryFilter', 'storeFilter', 'varianceFilter'])) {
+            $this->runReport();
+        }
+    }
+
     public function setDateRange($range)
     {
         if ($range === 'week') {
@@ -43,10 +51,12 @@ class StockVarianceReport extends Component
         $endDateTime = Carbon::parse($this->endDate)->endOfDay();
 
         // Get all products with their stock movements
+        // Exclude bundle products (they don't have physical stock)
         $query = Product::with(['category', 'stockMovements' => function ($q) use ($startDateTime, $endDateTime) {
             $q->whereBetween('created_at', [$startDateTime, $endDateTime])
               ->orderBy('created_at', 'asc');
-        }]);
+        }])
+        ->where('product_type', '!=', 'bundle');
 
         // Apply store filter
         if ($this->storeFilter === 'bakso') {
@@ -130,7 +140,7 @@ class StockVarianceReport extends Component
             $varianceData[] = [
                 'product_id' => $product->id,
                 'product_name' => $product->name,
-                'category_name' => $product->category->name ?? 'N/A',
+                'category_name' => optional($product->category)->name ?? 'N/A',
                 'stock_at_start' => $stockAtStart,
                 'stock_in' => $stockIn,
                 'stock_out' => $stockOut,

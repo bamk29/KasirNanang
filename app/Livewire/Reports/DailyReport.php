@@ -97,14 +97,19 @@ class DailyReport extends Component
                 
                 // For bundle products, calculate virtual stock instead of actual stock
                 $remainingStock = $detail->product->stock;
+                $startingStock = $remainingStock + $detail->quantity; // Add back what was sold today
+                
                 if ($detail->product->product_type === 'bundle') {
                     $bundleProduct = \App\Models\Product::with('bundleComponents')->find($detail->product_id);
                     $remainingStock = $bundleProduct ? $bundleProduct->getAvailableQuantity() : 0;
+                    // For bundle, starting stock is current virtual stock + sold quantity
+                    $startingStock = $remainingStock + $detail->quantity;
                 }
                 
                 $item = $productPerformance->get($productId, [
                     'product_name' => $detail->product->name,
                     'product_type' => $detail->product->product_type ?? 'simple',
+                    'starting_stock' => 0, // Will be calculated
                     'remaining_stock' => $remainingStock,
                     'total_quantity' => 0,
                     'total_sales' => 0,
@@ -113,6 +118,10 @@ class DailyReport extends Component
                     'avg_selling_price' => 0,
                     'prices' => [],
                 ]);
+                
+                // Update starting stock (max of current or accumulated)
+                // This gives us stock BEFORE today's sales
+                $item['starting_stock'] = max($item['starting_stock'], $startingStock);
 
                 $item['total_quantity'] += $detail->quantity;
                 $item['total_sales'] += $adjustedSubtotal;

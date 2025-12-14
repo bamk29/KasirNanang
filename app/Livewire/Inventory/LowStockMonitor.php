@@ -103,7 +103,10 @@ class LowStockMonitor extends Component
     public function getFilteredProducts()
     {
         // Get all products with sufficient stock movement data
-        $products = Product::with('supplier')->get();
+        // Exclude bundle products (they have stock=0 by design)
+        $products = Product::with('supplier')
+            ->where('product_type', '!=', 'bundle')
+            ->get();
         
         $productsWithPrediction = [];
         
