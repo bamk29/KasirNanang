@@ -142,6 +142,33 @@
                                     <option value="income">Pemasukan</option>
                                 </select>
                             </div>
+                            
+                            <!-- Store Selection (Radio Buttons - Required) -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Toko <span class="text-red-500">*</span></label>
+                                <div class="flex gap-4">
+                                    <label class="flex items-center cursor-pointer">
+                                        <input type="radio" wire:model="selectedBusinessUnit" value="nanang_store" class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                                        <span class="ml-2 text-sm text-gray-700">📦 Nanang Store</span>
+                                    </label>
+                                    <label class="flex items-center cursor-pointer">
+                                        <input type="radio" wire:model="selectedBusinessUnit" value="bakso" class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                                        <span class="ml-2 text-sm text-gray-700">🍜 Giling Bakso</span>
+                                    </label>
+                                </div>
+                                @error('selectedBusinessUnit') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            
+                            <!-- Transaction ID (only for income) -->
+                            <div x-data="{ showTransactionId: $wire.entangle('type') }" x-show="showTransactionId === 'income'" x-cloak>
+                                <label for="salesTransactionId" class="block text-sm font-medium text-gray-700">
+                                    ID Transaksi POS <span class="text-gray-500 text-xs">(Opsional)</span>
+                                </label>
+                                <input type="number" wire:model.defer="salesTransactionId" id="salesTransactionId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: 123">
+                                <p class="text-xs text-gray-500 mt-1">Link ke transaksi penjualan POS (lihat di Riwayat Transaksi)</p>
+                                @error('salesTransactionId') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            
                             <div>
                                 <label for="category" class="block text-sm font-medium text-gray-700">Kategori</label>
                                 <input type="text" wire:model.defer="category" id="category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Contoh: Gaji, Listrik, Sewa">
