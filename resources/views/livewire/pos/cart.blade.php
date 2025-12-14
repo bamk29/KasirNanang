@@ -57,7 +57,7 @@
     </div>
 
     <!-- Daftar Item Keranjang (Scrolling) -->
-    <div class="flex-grow overflow-y-auto min-h-0">
+    <div class="flex-1 overflow-y-auto min-h-0">
         <template x-if="items.length === 0">
             <div class="flex items-center justify-center h-full">
                 <p class="text-gray-500">Keranjang belanja kosong</p>
