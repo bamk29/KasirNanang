@@ -21,14 +21,6 @@ class StockVarianceReport extends Component
         $this->setDateRange('month');
     }
 
-    // Make filters reactive
-    public function updated($propertyName)
-    {
-        if (in_array($propertyName, ['startDate', 'endDate', 'categoryFilter', 'storeFilter', 'varianceFilter'])) {
-            $this->runReport();
-        }
-    }
-
     public function setDateRange($range)
     {
         if ($range === 'week') {

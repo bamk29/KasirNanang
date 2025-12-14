@@ -86,7 +86,13 @@
         </div>
 
         <!-- Filters -->
-        <div class="mt-6 p-4 bg-white rounded-lg shadow">
+        <div class="mt-6 p-4 bg-white rounded-lg shadow" x-data="{
+            startDate: @entangle('startDate'),
+            endDate: @entangle('endDate'),
+            storeFilter: @entangle('storeFilter'),
+            categoryFilter: @entangle('categoryFilter'),
+            varianceFilter: @entangle('varianceFilter')
+        }">
             <div class="mb-4 flex space-x-2">
                 <button wire:click="setDateRange('week')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
                     Minggu Ini
@@ -102,15 +108,15 @@
             <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
                 <div>
                     <label for="startDate" class="block text-sm font-medium text-gray-700">Tanggal Mulai</label>
-                    <input wire:model.lazy="startDate" type="date" id="startDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <input x-model="startDate" type="date" id="startDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                 </div>
                 <div>
                     <label for="endDate" class="block text-sm font-medium text-gray-700">Tanggal Akhir</label>
-                    <input wire:model.lazy="endDate" type="date" id="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <input x-model="endDate" type="date" id="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                 </div>
                 <div>
                     <label for="storeFilter" class="block text-sm font-medium text-gray-700">Toko</label>
-                    <select wire:model.lazy="storeFilter" id="storeFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <select x-model="storeFilter" id="storeFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                         <option value="all">Semua Toko</option>
                         <option value="nanang_store">Nanang Store</option>
                         <option value="bakso">Giling Bakso</option>
@@ -118,7 +124,7 @@
                 </div>
                 <div>
                     <label for="categoryFilter" class="block text-sm font-medium text-gray-700">Kategori</label>
-                    <select wire:model.lazy="categoryFilter" id="categoryFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <select x-model="categoryFilter" id="categoryFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                         <option value="all">Semua Kategori</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -127,7 +133,7 @@
                 </div>
                 <div>
                     <label for="varianceFilter" class="block text-sm font-medium text-gray-700">Tampilkan</label>
-                    <select wire:model.lazy="varianceFilter" id="varianceFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <select x-model="varianceFilter" id="varianceFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                         <option value="all">Semua Produk</option>
                         <option value="variance_only">Ada Selisih Saja</option>
                         <option value="critical">Kritis Saja (>10)</option>
@@ -136,7 +142,7 @@
             </div>
             <div class="mt-4 border-t pt-4 flex justify-end">
                 <button wire:click="runReport" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
-                    Terapkan
+                    🔍 Terapkan Filter
                 </button>
             </div>
         </div>
