@@ -76,14 +76,45 @@ class ManageTransaction extends Component
     {
         $validatedData = $this->validate();
         
-        FinancialTransaction::create(array_merge($validatedData, [
-            'business_unit' => $this->businessUnit,
-            'user_id' => auth()->id(),
-        ]));
+        if ($this->transactionId) {
+            // Update existing transaction
+            $transaction = FinancialTransaction::findOrFail($this->transactionId);
+            $transaction->update($validatedData);
+            $message = 'Transaksi berhasil diupdate.';
+        } else {
+            // Create new transaction
+            FinancialTransaction::create(array_merge($validatedData, [
+                'business_unit' => $this->businessUnit,
+                'user_id' => auth()->id(),
+            ]));
+            $message = 'Transaksi berhasil ditambahkan.';
+        }
 
         $this->showModal = false;
-        $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Transaksi berhasil ditambahkan.']);
+        $this->dispatch('show-alert', ['type' => 'success', 'message' => $message]);
         $this->dispatch('financialsUpdated'); // Refresh parent dashboard and self
+    }
+
+    public function editTransaction($id)
+    {
+        $transaction = FinancialTransaction::findOrFail($id);
+        
+        $this->transactionId = $id;
+        $this->type = $transaction->type;
+        $this->category = $transaction->category;
+        $this->amount = $transaction->amount;
+        $this->description = $transaction->description;
+        $this->date = $transaction->date->format('Y-m-d');
+        
+        $this->showModal = true;
+    }
+
+    public function deleteTransaction($id)
+    {
+        FinancialTransaction::findOrFail($id)->delete();
+        
+        $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Transaksi berhasil dihapus.']);
+        $this->dispatch('financialsUpdated');
     }
 
     public function render()
