@@ -15,6 +15,8 @@ class ManageTransaction extends Component
     // Form properties
     public $showModal = false;
     public $transactionId;
+    public $selectedBusinessUnit; // User can override
+    public $salesTransactionId; // Link to POS transaction for income
     public $type = 'expense';
     public $amount;
     public $description;
@@ -32,6 +34,8 @@ class ManageTransaction extends Component
     protected function rules()
     {
         return [
+            'selectedBusinessUnit' => 'required|in:nanang_store,bakso',
+            'salesTransactionId' => 'nullable|exists:transactions,id',
             'type' => 'required|in:income,expense',
             'amount' => 'required|numeric|min:0',
             'description' => 'required|string|max:255',
@@ -43,6 +47,7 @@ class ManageTransaction extends Component
     public function mount($businessUnit)
     {
         $this->businessUnit = $businessUnit;
+        $this->selectedBusinessUnit = $businessUnit; // Default to current
         $this->startDate = now()->startOfMonth()->format('Y-m-d');
         $this->endDate = now()->endOfMonth()->format('Y-m-d');
         $this->date = now()->format('Y-m-d');
@@ -66,8 +71,9 @@ class ManageTransaction extends Component
     public function resetForm()
     {
         $this->reset([
-            'transactionId', 'type', 'amount', 'description', 'category'
+            'transactionId', 'salesTransactionId', 'type', 'amount', 'description', 'category'
         ]);
+        $this->selectedBusinessUnit = $this->businessUnit;
         $this->date = now()->format('Y-m-d');
         $this->type = 'expense';
     }
@@ -76,17 +82,25 @@ class ManageTransaction extends Component
     {
         $validatedData = $this->validate();
         
+        // Prepare data with business unit override
+        $data = array_merge($validatedData, [
+            'business_unit' => $this->selectedBusinessUnit,
+        ]);
+        
+        // Add sales transaction ID if this is income
+        if ($this->type === 'income' && $this->salesTransactionId) {
+            $data['transaction_id'] = $this->salesTransactionId;
+        }
+        
         if ($this->transactionId) {
             // Update existing transaction
             $transaction = FinancialTransaction::findOrFail($this->transactionId);
-            $transaction->update($validatedData);
+            $transaction->update($data);
             $message = 'Transaksi berhasil diupdate.';
         } else {
             // Create new transaction
-            FinancialTransaction::create(array_merge($validatedData, [
-                'business_unit' => $this->businessUnit,
-                'user_id' => auth()->id(),
-            ]));
+            $data['user_id'] = auth()->id();
+            FinancialTransaction::create($data);
             $message = 'Transaksi berhasil ditambahkan.';
         }
 
@@ -100,6 +114,8 @@ class ManageTransaction extends Component
         $transaction = FinancialTransaction::findOrFail($id);
         
         $this->transactionId = $id;
+        $this->selectedBusinessUnit = $transaction->business_unit;
+        $this->salesTransactionId = $transaction->transaction_id;
         $this->type = $transaction->type;
         $this->category = $transaction->category;
         $this->amount = $transaction->amount;
