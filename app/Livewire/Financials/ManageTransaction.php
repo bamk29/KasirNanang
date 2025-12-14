@@ -34,7 +34,6 @@ class ManageTransaction extends Component
     protected function rules()
     {
         return [
-            'selectedBusinessUnit' => 'required|in:nanang_store,bakso',
             'salesTransactionId' => 'nullable|exists:transactions,id',
             'type' => 'required|in:income,expense',
             'amount' => 'required|numeric|min:0',
@@ -82,9 +81,9 @@ class ManageTransaction extends Component
     {
         $validatedData = $this->validate();
         
-        // Prepare data with business unit override
+        // Use current business unit context
         $data = array_merge($validatedData, [
-            'business_unit' => $this->selectedBusinessUnit,
+            'business_unit' => $this->businessUnit,
         ]);
         
         // Add sales transaction ID if this is income
@@ -101,10 +100,7 @@ class ManageTransaction extends Component
             // Create new transaction
             $data['user_id'] = auth()->id();
             FinancialTransaction::create($data);
-            $message = 'Transaksi berhasil ditambahkan.';
-        }
-
-        $this->showModal = false;
+            $message = 'Transaksi berhasil ditambahkan.';\n        }\n\n        $this->showModal = false;
         $this->dispatch('show-alert', ['type' => 'success', 'message' => $message]);
         $this->dispatch('financialsUpdated'); // Refresh parent dashboard and self
     }
