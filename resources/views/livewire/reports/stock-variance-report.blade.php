@@ -87,11 +87,19 @@
 
         <!-- Filters -->
         <div class="mt-6 p-4 bg-white rounded-lg shadow" x-data="{
-            startDate: @entangle('startDate'),
-            endDate: @entangle('endDate'),
-            storeFilter: @entangle('storeFilter'),
-            categoryFilter: @entangle('categoryFilter'),
-            varianceFilter: @entangle('varianceFilter')
+            startDate: '{{ $startDate }}',
+            endDate: '{{ $endDate }}',
+            storeFilter: '{{ $storeFilter }}',
+            categoryFilter: '{{ $categoryFilter }}',
+            varianceFilter: '{{ $varianceFilter }}',
+            applyFilters() {
+                $wire.set('startDate', this.startDate);
+                $wire.set('endDate', this.endDate);
+                $wire.set('storeFilter', this.storeFilter);
+                $wire.set('categoryFilter', this.categoryFilter);
+                $wire.set('varianceFilter', this.varianceFilter);
+                $wire.runReport();
+            }
         }">
             <div class="mb-4 flex space-x-2">
                 <button wire:click="setDateRange('week')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-md transition-colors">
@@ -141,7 +149,7 @@
                 </div>
             </div>
             <div class="mt-4 border-t pt-4 flex justify-end">
-                <button wire:click="runReport" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+                <button @click="applyFilters()" type="button" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
                     🔍 Terapkan Filter
                 </button>
             </div>

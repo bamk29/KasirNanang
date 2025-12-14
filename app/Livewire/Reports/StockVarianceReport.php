@@ -14,7 +14,6 @@ class StockVarianceReport extends Component
     public $categoryFilter = 'all';
     public $storeFilter = 'all';
     public $varianceFilter = 'all'; // all, variance_only, critical
-    public $varianceData = [];
 
     public function mount()
     {
@@ -150,15 +149,21 @@ class StockVarianceReport extends Component
             return abs($b['variance']) <=> abs($a['variance']);
         });
 
-        $this->varianceData = $varianceData;
+        return $varianceData;
+    }
+
+    public function getVarianceDataProperty()
+    {
+        return $this->runReport();
     }
 
     public function getSummaryStats()
     {
-        $totalProducts = count($this->varianceData);
-        $productsWithVariance = collect($this->varianceData)->where('variance', '!=', 0)->count();
-        $criticalVariances = collect($this->varianceData)->where('severity', 'critical')->count();
-        $totalVariance = collect($this->varianceData)->sum('variance');
+        $data = $this->varianceData;
+        $totalProducts = count($data);
+        $productsWithVariance = collect($data)->where('variance', '!=', 0)->count();
+        $criticalVariances = collect($data)->where('severity', 'critical')->count();
+        $totalVariance = collect($data)->sum('variance');
 
         return [
             'total_products' => $totalProducts,
@@ -172,6 +177,7 @@ class StockVarianceReport extends Component
     {
         return view('livewire.reports.stock-variance-report', [
             'categories' => \App\Models\Category::orderBy('name')->get(),
+            'varianceData' => $this->varianceData,
             'stats' => $this->getSummaryStats(),
         ]);
     }

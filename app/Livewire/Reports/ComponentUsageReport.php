@@ -103,8 +103,17 @@ class ComponentUsageReport extends Component
             }
         }
 
-        // Calculate percentages and sort
+        // Calculate percentages, get current stock, and calculate starting stock
         $this->componentUsageData = $componentUsage->map(function ($item) {
+            // Get current stock for this component
+            $product = Product::find($item['product_id']);
+            $currentStock = $product ? $product->stock : 0;
+            
+            // Starting stock = current stock + total usage (what was sold/used today)
+            $startingStock = $currentStock + $item['total_usage'];
+            
+            $item['current_stock'] = $currentStock;
+            $item['starting_stock'] = $startingStock;
             $item['bundle_percentage'] = $item['total_usage'] > 0 
                 ? round(($item['bundle_usage'] / $item['total_usage']) * 100, 1)
                 : 0;

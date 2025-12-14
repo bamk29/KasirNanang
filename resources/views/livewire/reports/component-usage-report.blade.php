@@ -87,9 +87,11 @@
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Nama Komponen</th>
+                                <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Stok Awal</th>
                                 <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Jual Langsung</th>
                                 <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Untuk Bundle</th>
                                 <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Total Terpakai</th>
+                                <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Stok Akhir</th>
                                 <th class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">% Bundle</th>
                                 <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Digunakan Dalam</th>
                             </tr>
@@ -98,9 +100,11 @@
                             @forelse ($componentUsageData as $data)
                                 <tr x-show="search === '' || '{{ strtolower($data['product_name']) }}'.includes(search.toLowerCase())">
                                     <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">{{ $data['product_name'] }}</td>
+                                    <td class="px-3 py-4 text-sm text-right text-blue-600 font-semibold">{{ number_format($data['starting_stock'] ?? 0, 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-right text-blue-600 font-medium">{{ number_format($data['direct_sales'], 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-right text-purple-600 font-medium">{{ number_format($data['bundle_usage'], 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-right text-gray-900 font-bold">{{ number_format($data['total_usage'], 2, ',', '.') }}</td>
+                                    <td class="px-3 py-4 text-sm text-right text-green-600 font-semibold">{{ number_format($data['current_stock'] ?? 0, 2, ',', '.') }}</td>
                                     <td class="px-3 py-4 text-sm text-right">
                                         <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium {{ $data['bundle_percentage'] > 50 ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800' }}">
                                             {{ number_format($data['bundle_percentage'], 1) }}%
@@ -125,7 +129,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada penggunaan komponen pada tanggal ini.</td>
+                                    <td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada penggunaan komponen pada tanggal ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>
