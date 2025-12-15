@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('pos')->group(function () {
         Route::get('/', App\Livewire\Pos\PosIndex::class)->name('pos.index');
         Route::get('/invoice/{transaction}', App\Livewire\Pos\Invoice::class)->name('pos.invoice');
+        Route::get('/print-manual/{transaction}', [App\Http\Controllers\PrintController::class, 'printManual'])->name('pos.print-manual');
     });
 
     // Print Route (stand-alone)

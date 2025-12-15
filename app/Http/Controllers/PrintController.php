@@ -69,4 +69,21 @@ class PrintController extends Controller
         }
     }
 
+    public function printManual(Transaction $transaction)
+    {
+        $transaction->loadMissing('details.product', 'customer', 'user');
+        
+        // Same calculation logic as Invoice.php
+        $itemSubtotal = $transaction->details->sum('subtotal');
+        $totalReductionAmountRaw = $transaction->total_reduction_amount;
+        $oldDebtPaid = $transaction->total_amount - $itemSubtotal + $totalReductionAmountRaw;
+        
+        return view('pos.print-manual', [
+            'transaction' => $transaction,
+            'itemSubtotal' => $itemSubtotal,
+            'oldDebtPaid' => $oldDebtPaid,
+            'totalReductionAmountRaw' => $totalReductionAmountRaw,
+        ]);
+    }
+
 }

@@ -130,6 +130,14 @@
                 <span>Kirim Struk WA</span>
             </button>
             @endif
+            <a href="{{ route('pos.print-manual', $transaction->id) }}" 
+               target="_blank"
+               class="w-full md:w-auto flex-1 inline-flex items-center justify-center px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg shadow-md hover:bg-purple-700 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                <span>Print Manual</span>
+            </a>
             @if($transaction->customer && $transaction->customer->debt > 0)
             @php
                 $debtFormatted = number_format($transaction->customer->debt, 0, ',', '.');

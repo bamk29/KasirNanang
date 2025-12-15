@@ -144,12 +144,83 @@
                             <div class="flex gap-3 items-start p-4 bg-gray-50 rounded-lg border border-gray-200">
                                 <div class="flex-1">
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Produk</label>
-                                    <select wire:model="components.{{ $index }}.product_id" class="block w-full rounded-md border-gray-300 shadow-sm">
-                                        <option value="">Pilih Produk...</option>
-                                        @foreach($availableProducts as $product)
-                                            <option value="{{ $product->id }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
-                                        @endforeach
-                                    </select>
+                                    
+                                    <!-- Alpine Search Component -->
+                                    <div x-data="{
+                                        search: '',
+                                        products: [],
+                                        isSearching: false,
+                                        selectedName: @js($component['product_id'] ? \App\Models\Product::find($component['product_id'])?->name ?? '' : ''),
+                                        
+                                        async searchProducts() {
+                                            if (this.search.length < 2) {
+                                                this.products = [];
+                                                return;
+                                            }
+                                            
+                                            this.isSearching = true;
+                                            try {
+                                                const response = await fetch(`/api/products?q=${encodeURIComponent(this.search)}`, {
+                                                    headers: {
+                                                        'Accept': 'application/json',
+                                                        'X-Requested-With': 'XMLHttpRequest'
+                                                    }
+                                                });
+                                                
+                                                if (response.ok) {
+                                                    this.products = await response.json();
+                                                }
+                                            } catch (error) {
+                                                console.error('Search error:', error);
+                                            } finally {
+                                                this.isSearching = false;
+                                            }
+                                        },
+                                        
+                                        selectProduct(product) {
+                                            $wire.set('components.{{ $index }}.product_id', product.id);
+                                            this.selectedName = product.name;
+                                            this.search = '';
+                                            this.products = [];
+                                        }
+                                    }" class="relative">
+                                        <input type="text"
+                                               x-model="search"
+                                               @input.debounce.300ms="searchProducts()"
+                                               :placeholder="selectedName || 'Cari produk...'"
+                                               class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200">
+                                        
+                                        <!-- Loading indicator -->
+                                        <div x-show="isSearching" class="absolute inset-y-0 right-0 flex items-center pr-3">
+                                            <svg class="animate-spin h-4 w-4 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                        </div>
+                                        
+                                        <!-- Search results dropdown -->
+                                        <div x-show="products.length > 0" 
+                                             x-cloak
+                                             class="absolute z-50 mt-1 w-full bg-white rounded-lg shadow-xl border border-gray-200 max-h-60 overflow-y-auto">
+                                            <template x-for="product in products" :key="product.id">
+                                                <button type="button"
+                                                        @click="selectProduct(product)"
+                                                        class="w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors border-b border-gray-100 last:border-0">
+                                                    <div class="font-medium text-gray-800" x-text="product.name"></div>
+                                                    <div class="text-xs text-gray-500 mt-1">
+                                                        Stok: <span class="font-semibold" x-text="product.stock"></span>
+                                                        <span x-show="product.code" class="ml-2">| Kode: <span x-text="product.code"></span></span>
+                                                    </div>
+                                                </button>
+                                            </template>
+                                        </div>
+                                        
+                                        <!-- Selected product display -->
+                                        <div x-show="selectedName && !search" class="mt-2 text-xs text-blue-600">
+                                            ✓ <span x-text="selectedName"></span>
+                                        </div>
+                                    </div>
+                                    
                                     @error("components.{$index}.product_id") 
                                         <span class="text-red-500 text-xs">{{ $message }}</span> 
                                     @enderror
