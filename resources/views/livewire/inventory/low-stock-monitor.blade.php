@@ -203,10 +203,5 @@
                 </tbody>
             </table>
         </div>
-        
-        <div class="p-4 border-t bg-gray-50">
-            {{ $products->links() }}
-        </div>
-    </div>
     </div> <!-- Close Alpine x-data wrapper -->
 </div>

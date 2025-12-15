@@ -308,7 +308,7 @@
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">Stok Opname</h3>
+                                <h3 class="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">Atur Stok Manual</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Sesuaikan stok</p>
                             </div>
                         </div>
@@ -336,6 +336,32 @@
                             <div>
                                 <h3 class="font-bold text-slate-800 group-hover:text-red-600 transition-colors">Monitor Stok</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Stok menipis</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Stock Opname -->
+                    <a href="{{ route('inventory.stock-opname') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-blue-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(37,99,235,0.6)] group-hover:scale-110 group-hover:bg-blue-900 transition-all duration-300 ring-4 ring-blue-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-blue-600 transition-colors">Stock Opname</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Hitung stok fisik</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Penerimaan Manual -->
+                    <a href="{{ route('goods-receipts.manual') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-violet-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(124,58,237,0.6)] group-hover:scale-110 group-hover:bg-violet-900 transition-all duration-300 ring-4 ring-violet-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-violet-600 transition-colors">Terima Manual</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Tanpa PO</p>
                             </div>
                         </div>
                     </a>
@@ -494,6 +520,7 @@
                     </a>
                 </div>
             </section>
+
             <!-- Pengaturan Sistem -->
             <section>
                 <div class="flex items-center space-x-3 mb-6">
@@ -501,15 +528,15 @@
                     <h2 class="text-xl font-bold text-slate-800 tracking-tight">Pengaturan Sistem</h2>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-                    <!-- System Update -->
-                    <a href="{{ route('system.update') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-blue-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                    <!-- Update System -->
+                    <a href="{{ route('system.update') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-slate-500 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
                         <div class="flex flex-col items-center text-center space-y-4 relative z-10">
                             <div class="w-16 h-16 rounded-2xl bg-slate-700 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(51,65,85,0.6)] group-hover:scale-110 group-hover:bg-slate-900 transition-all duration-300 ring-4 ring-slate-200 border-2 border-white">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-blue-600 transition-colors">Update System</h3>
-                                <p class="text-xs text-slate-500 mt-1 font-medium">Perbarui aplikasi</p>
+                                <h3 class="font-bold text-slate-800 group-hover:text-slate-700 transition-colors">Update System</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Versi Aplikasi</p>
                             </div>
                         </div>
                     </a>

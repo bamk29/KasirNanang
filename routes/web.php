@@ -133,6 +133,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', \App\Livewire\GoodsReceipts\GoodsReceiptList::class)->name('goods-receipts.index');
         Route::get('/create', \App\Livewire\GoodsReceipts\GoodsReceiptForm::class)->name('goods-receipts.create');
         Route::get('/{receiptId}/edit', \App\Livewire\GoodsReceipts\GoodsReceiptForm::class)->name('goods-receipts.edit');
+        Route::get('/manual', \App\Livewire\GoodsReceipts\ManualReceipt::class)->name('goods-receipts.manual');
     });
 
     // Goods Return Routes
@@ -147,6 +148,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/adjustments', StockAdjustmentList::class)->name('stock-adjustments.index');
         Route::get('/price-adjustments', \App\Livewire\PriceAdjustments\PriceAdjustmentList::class)->name('price-adjustments.index');
         Route::get('/low-stock', \App\Livewire\Inventory\LowStockMonitor::class)->name('inventory.low-stock');
+        Route::get('/stock-opname', \App\Livewire\Inventory\StockOpname::class)->name('inventory.stock-opname');
     });
 
     // Report Routes

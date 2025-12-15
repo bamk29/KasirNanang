@@ -38,6 +38,8 @@ class PriceAdjustmentList extends Component
         'new_retail' => 'required|numeric|min:0',
         'new_wholesale' => 'nullable|numeric|min:0',
         'new_min_qty' => 'nullable|integer|min:0',
+        'new_box_cost' => 'nullable|numeric|min:0',
+        'new_units_in_box' => 'nullable|integer|min:0',
         'notes' => 'nullable|string',
     ];
 
@@ -113,10 +115,14 @@ class PriceAdjustmentList extends Component
             'current_retail',
             'current_wholesale',
             'current_min_qty',
+            'current_box_cost',
+            'current_units_in_box',
             'new_cost',
             'new_retail',
             'new_wholesale',
             'new_min_qty',
+            'new_box_cost',
+            'new_units_in_box',
             'notes',
         ]);
     }

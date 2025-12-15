@@ -29,23 +29,20 @@ Dibangun dengan kombinasi teknologi modern untuk performa maksimal:
     *   **Pinned Categories**: Akses instan ke kategori utama ("Giling Bakso", "Toko Nanang").
     *   **Sering Dibeli**: Rekomendasi otomatis berdasarkan riwayat pelanggan.
 *   **Keranjang Belanja**: Kelola item, ubah kuantitas, dan hapus item dengan mudah.
-*   **Komposisi Produk / Bundling**: Dukungan untuk produk paket yang otomatis mengurangi stok komponen penyusunnya.
 *   **Diskon & Pajak**: Dukungan untuk diskon manual dan perhitungan pajak otomatis.
 *   **Hold/Pending Transaksi**: Simpan transaksi sementara dan lanjutkan nanti.
 ![Tampilan Kasir](docs/images/img(7).png)
-*   **Cetak Struk & Share WA**: Cetak struk belanja langsung ke printer thermal atau kirim digital receipt via WhatsApp ke pelanggan.
+*   **Cetak Struk**: Cetak struk belanja langsung ke printer thermal atau kirim via WhatsApp.
 
 ### 3. Laporan Lengkap
 ![Laporan](docs/images/img(8).png)
 *   **Laporan Transaksi**: Detail setiap transaksi dengan filter tanggal dan status.
 *   **Laporan Harian**: Rekapitulasi penjualan harian per produk.
-*   **Laporan Stok & Pergerakan**: Pantau stok masuk, keluar, dan riwayat pergerakan stok (Stock Movement) secara detail.
+*   **Laporan Stok**: Pantau pergerakan stok masuk dan keluar.
 *   **Laporan Keuangan**: Laporan laba rugi sederhana.
-*   **Manajemen Kasir Terpadu**: Pantau arus kas (Cash Drawer) harian untuk semua unit usaha dalam satu tampilan terpusat.
 
 ### 4. Manajemen Data
 *   **Produk**: Tambah, edit, hapus produk, atur harga (ecer/grosir), dan stok.
-*   **Komposisi**: Atur bahan baku atau komponen untuk produk bundling/resep.
 *   **Pelanggan**: Database pelanggan dengan riwayat hutang dan pembelian.
 ![Pelanggan](docs/images/img(12).png)
 *   **Stok Opname**: Fitur untuk penyesuaian stok fisik dan sistem.

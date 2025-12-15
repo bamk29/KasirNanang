@@ -38,7 +38,7 @@ class ProductController extends Controller
     private function fetchProducts($search, $categoryId)
     {
         $query = Product::query()
-            ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.description', 'products.product_type');
+            ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type');
 
         if ($search) {
              // For search, we do NOT need the join with product_usages, which makes it faster

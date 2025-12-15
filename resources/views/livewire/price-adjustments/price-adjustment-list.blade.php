@@ -149,9 +149,20 @@
                         {{ session('success') }}
                     </div>
                 @endif
-                <div x-show="isScanning" x-transition class="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center gap-2">
-                    <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    Scanner aktif... Scan barcode produk
+                
+                <!-- Scanner Alert - Fixed height to prevent layout shift -->
+                <div class="mb-4 h-12 flex items-center">
+                    <div x-show="isScanning" 
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0"
+                         x-transition:enter-end="opacity-100"
+                         x-transition:leave="transition ease-in duration-150"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0"
+                         class="w-full p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center gap-2">
+                        <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                        Scanner aktif... Scan barcode produk
+                    </div>
                 </div>
 
                 <form wire:submit.prevent="save" class="space-y-6">
@@ -296,6 +307,12 @@
                                     <input type="number" wire:model.live="new_cost" 
                                         class="w-full rounded-lg border-slate-300 focus:border-blue-500 focus:ring focus:ring-blue-200 text-sm"
                                         placeholder="0" min="0" step="100">
+                                    @if($new_cost > 0)
+                                        <div class="mt-1 text-xs text-emerald-600">
+                                            💡 Rekomendasi min. untung 10%: 
+                                            <span class="font-bold">Rp {{ number_format($new_cost * 1.1, 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
                                     @error('new_cost') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
                                 </div>
                                 <div>

@@ -4,23 +4,28 @@ namespace App\Livewire\System;
 
 use Livewire\Component;
 use Illuminate\Support\Facades\Process;
-use Symfony\Component\Process\Process as SymfonyProcess;
 
 class Update extends Component
 {
     public $output = [];
+    public $logs = '';
     public $isUpdating = false;
+
+    public function mount()
+    {
+        $this->logs = $this->getLogsProperty();
+    }
 
     public function checkUpdate()
     {
-        // Simple git fetch and status check
-        // Note: This might require git to be in path and accessible
+        $this->output = [];
+        $this->output[] = "Checking for updates...";
+        
         try {
-            $result = Process::run('git fetch origin main && git status -uno');
-            $this->output[] = "Checking for updates...";
-            $this->output[] = $result->output();
+            $result = Process::run('git fetch origin && git status -uno');
+            $this->streamOutput($result->output());
         } catch (\Exception $e) {
-            $this->output[] = "Error checking update: " . $e->getMessage();
+            $this->output[] = "Error: " . $e->getMessage();
         }
     }
 
@@ -41,12 +46,12 @@ class Update extends Component
             if (file_exists($scriptPath)) {
                 chmod($scriptPath, 0755);
             }
-            $command = 'bash ' . $scriptPath; // Force bash execution
+            $command = 'bash ' . $scriptPath; 
         }
 
         $this->output[] = "Detected OS: $os";
         
-        // Connectivity check (PHP side fallback)
+        // Connectivity check
         if (!$this->checkInternet()) {
              $this->output[] = "ERROR: No Internet Connection detected (PHP check). Aborting.";
              $this->dispatch('show-alert', ['type' => 'error', 'message' => 'No Internet Connection']);
@@ -56,47 +61,81 @@ class Update extends Component
 
         $this->output[] = "Executing: $command";
 
-
-        // Dispatch background process or run synchronously?
-        // Synchronous for now to capture output easily, but might timeout.
-        // using Symfony Process for better real-time output handling if possible,
-        // but for simplicity in Livewire we often just run it.
-        
-        // Increase timeout
-        set_time_limit(300); 
-
+        // Dispatch background process or run synchronously
+        // For simplicity and output capturing, we'll try synchronous tailored
         try {
+             // 5 minutes timeout
             $process = Process::timeout(300)->start($command);
             
             while ($process->running()) {
                 $output = $process->latestOutput();
-                $error = $process->latestErrorOutput();
-                
-                if ($output) {
-                    $this->streamOutput($output);
-                }
-                if ($error) {
-                    $this->streamOutput($error);
-                }
-                
-                usleep(100000); // 100ms
+                $this->streamOutput($output);
+                // sleep(1); // Optional: prevent tight loop
             }
-
+            
             $result = $process->wait();
             $this->streamOutput($result->output());
-            $this->streamOutput($result->errorOutput());
-            
+
             if ($result->successful()) {
-                $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Update Success!']);
+                $this->output[] = "Update completed successfully!";
+                $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Update Berhasil!']);
             } else {
-                $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Update Failed. Check logs.']);
+                $this->output[] = "Update failed!";
+                 $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Update Gagal!']);
             }
 
         } catch (\Exception $e) {
-            $this->output[] = "CRITICAL ERROR: " . $e->getMessage();
+            $this->output[] = "Execution Error: " . $e->getMessage();
         }
 
         $this->isUpdating = false;
+    }
+
+    public function clearCache()
+    {
+        $this->output = [];
+        $this->output[] = "Cleaning system cache...";
+        
+        try {
+            $result = Process::run('php artisan optimize:clear');
+            $this->streamOutput($result->output());
+            $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Cache berhasil dibersihkan!']);
+        } catch (\Exception $e) {
+             $this->output[] = "Error: " . $e->getMessage();
+        }
+    }
+
+    public function deleteLogs()
+    {
+        $logFile = storage_path('logs/laravel.log');
+        if (file_exists($logFile)) {
+            file_put_contents($logFile, ''); // Empty the file
+            $this->output[] = "Log file cleared/reset.";
+            $this->logs = "Logs cleared.";
+            $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Log sistem berhasil direset!']);
+        } else {
+             $this->output[] = "No log file found to delete.";
+        }
+    }
+
+    public function getLogsProperty()
+    {
+        $logFile = storage_path('logs/laravel.log');
+        if (!file_exists($logFile)) {
+            return "Log file not found.";
+        }
+        
+        // Read last 200 lines to avoid memory issues
+        $content = file($logFile);
+        if ($content === false) return "Empty log or error reading.";
+        
+        $lines = array_slice($content, -200);
+        return implode("", $lines);
+    }
+    
+    public function refreshLogs()
+    {
+        $this->logs = $this->getLogsProperty();
     }
 
     protected function streamOutput($text)

@@ -9,12 +9,9 @@ use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Livewire\WithPagination;
 
 class LowStockMonitor extends Component
 {
-    use WithPagination;
-
     public $selectedProducts = [];
     public $selectAll = false;
     
@@ -262,23 +259,10 @@ class LowStockMonitor extends Component
 
     public function render()
     {
-        $filteredProducts = $this->getFilteredProducts();
-        
-        // Manual pagination for collection
-        $perPage = 20;
-        $currentPage = request()->get('page', 1);
-        $offset = ($currentPage - 1) * $perPage;
-        
-        $paginatedProducts = new \Illuminate\Pagination\LengthAwarePaginator(
-            $filteredProducts->slice($offset, $perPage),
-            $filteredProducts->count(),
-            $perPage,
-            $currentPage,
-            ['path' => request()->url(), 'query' => request()->query()]
-        );
+        $products = $this->getFilteredProducts();
         
         return view('livewire.inventory.low-stock-monitor', [
-            'products' => $paginatedProducts
+            'products' => $products
         ]);
     }
 }
