@@ -494,6 +494,27 @@
                     </a>
                 </div>
             </section>
+            <!-- Pengaturan Sistem -->
+            <section>
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="w-1.5 h-6 bg-slate-600 rounded-full shadow-sm"></div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Pengaturan Sistem</h2>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                    <!-- System Update -->
+                    <a href="{{ route('system.update') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-blue-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-slate-700 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(51,65,85,0.6)] group-hover:scale-110 group-hover:bg-slate-900 transition-all duration-300 ring-4 ring-slate-200 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-blue-600 transition-colors">Update System</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Perbarui aplikasi</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </section>
             @endif
 
         </div>

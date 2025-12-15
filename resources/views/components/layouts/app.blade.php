@@ -84,6 +84,8 @@
                     </div>
                 </div>
 
+
+
                 <!-- Logout Button (Replaces Menu Button) -->
                 <form method="POST" action="{{ route('logout') }}" class="inline">
                     @csrf

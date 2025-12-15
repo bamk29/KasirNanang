@@ -23,6 +23,7 @@ use App\Livewire\Reports\InventoryReport;
 use App\Livewire\Dashboard;
 use App\Livewire\Reports\TransactionReport;
 use App\Livewire\StockAdjustments\StockAdjustmentList;
+use App\Livewire\System\Update;
 
 /*
 |--------------------------------------------------------------------------
@@ -176,7 +177,7 @@ Route::middleware('auth')->group(function () {
 
     //purchase-orders
     Route::get('/purchase-orders', PurchaseOrderList::class)->name('purchase-orders.index');
-
+    Route::get('/system/update', Update::class)->name('system.update');
     // Phone Orders
     Route::get('/orders/phone', PhoneOrderManager::class)->name('phone-orders.index');
     Route::get('/orders/phone/{order}/print', [PhoneOrderController::class, 'print'])->name('phone-orders.print');
