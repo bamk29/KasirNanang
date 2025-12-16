@@ -540,6 +540,19 @@
                             </div>
                         </div>
                     </a>
+
+                    <!-- Database Backup -->
+                    <a href="{{ route('system.backup') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-green-500 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-green-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(22,163,74,0.6)] group-hover:scale-110 group-hover:bg-green-900 transition-all duration-300 ring-4 ring-green-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-green-700 transition-colors">Database Backup</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Backup & Restore</p>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </section>
             @endif

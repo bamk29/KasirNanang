@@ -25,17 +25,17 @@ npm -v
 
 1.  Buat folder untuk service printer.
     ```bash
-    mkdir -p /opt/printer-server
-    cd /opt/printer-server
+    mkdir -p /printer-server
+    cd /printer-server
     npm init -y
     npm install express node-thermal-printer canvas qrcode
     ```
 
-2.  **Buat File `server.js`**
+2.  **Buat File `print-server.js`**
     Gunakan editor `nano` agar bisa dicek kembali kodenya:
 
     ```bash
-    nano server.js
+    nano print-server.js
     ```
 
     **Copy-Paste kode berikut ke dalam nano:**

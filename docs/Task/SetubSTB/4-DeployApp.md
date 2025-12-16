@@ -12,9 +12,9 @@ cd nanangstore
 Penting agar Nginx bisa baca/tulis.
 
 ```bash
-sudo chown -R www-data:www-data /var/www/nanangstore
-sudo chmod -R 775 /var/www/nanangstore/storage
-sudo chmod -R 775 /var/www/nanangstore/bootstrap/cache
+sudo chown -R www-data:www-data /srv/NanangStore
+sudo chmod -R 775 /srv/NanangStore/storage
+sudo chmod -R 775 /srv/NanangStore/bootstrap/cache
 ```
 
 ## C. Install Dependencies

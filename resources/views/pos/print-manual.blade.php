@@ -1,10 +1,10 @@
 @php
     // --- KONFIGURASI ---
-    $MAX_WIDTH = 27;
+    $MAX_WIDTH = 30;
     $separator = str_repeat('-', $MAX_WIDTH);
     
     // --- HELPER FUNCTIONS (Anonymous style for Blade) ---
-    $createRow = function ($left, $right, $width = 27) {
+    $createRow = function ($left, $right, $width = 30) {
         $left = $left ?? '';
         $right = $right ?? '';
         $padding = $width - strlen($left) - strlen($right);
@@ -18,7 +18,7 @@
         return $left . str_repeat(' ', max(0, $padding)) . $right;
     };
 
-    $centerText = function ($text, $width = 27) {
+    $centerText = function ($text, $width = 30) {
         $len = strlen($text);
         if ($len >= $width) return $text; // No centering needed
         $padLeft = floor(($width - $len) / 2);
@@ -35,7 +35,7 @@
 
     // INFO
     // Date | Kasir (Short)
-    // d/m/y H:i is 14 chars. 32 - 14 - 1 = 17 chars for cashier.
+    // d/m/y H:i is 14 chars. 28 - 14 - 1 = 17 chars for cashier.
     $date = $transaction->created_at->format('d/m/y H:i');
     $cashier = Str::limit($transaction->user->name, 10, ''); 
     $lines[] = $createRow($date, 'Ksr:' . $cashier);
@@ -53,7 +53,7 @@
     foreach ($transaction->details as $detail) {
         // Product Name (Full line if long, or wrapped?)
         // Server example prints name on one line, details on next.
-        $lines[] = Str::limit($detail->product->name, 27, '');
+        $lines[] = Str::limit($detail->product->name, 28, '');
         
         // Qty x Price = Subtotal
         // Example: "1 x 5.000" (left) ... "5.000" (right)
@@ -116,8 +116,8 @@
             width: 58mm; /* Standard 58mm */
         }
         pre {
-            font-family: 'Courier New', monospace; /* Force monospace */
-            font-size: 11px; /* Reduced for tighter fit */
+            font-family:  monospace; /* Force monospace */
+            font-size: 13px; /* Reduced for tighter fit */
             font-weight: bold; /* Bold for better readability on thermal paper */
             line-height: 1.1; /* Tight spacing */
             margin: 0;

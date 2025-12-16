@@ -181,6 +181,7 @@ Route::middleware('auth')->group(function () {
     //purchase-orders
     Route::get('/purchase-orders', PurchaseOrderList::class)->name('purchase-orders.index');
     Route::get('/system/update', Update::class)->name('system.update');
+    Route::get('/system/backup', \App\Livewire\System\DatabaseBackup::class)->name('system.backup');
     // Phone Orders
     Route::get('/orders/phone', PhoneOrderManager::class)->name('phone-orders.index');
     Route::get('/orders/phone/{order}/print', [PhoneOrderController::class, 'print'])->name('phone-orders.print');
