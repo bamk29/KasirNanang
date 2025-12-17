@@ -38,9 +38,7 @@ class Documentation extends Component
                 break;
             case 'troubleshooting':
                 $this->title = 'Troubleshooting';
-                // Using the same file as it contains the troubleshooting section
-                // In a real app we might want to split this or parse specific sections
-                $path = base_path('docs/Task/SetubSTB/5-PermissionsAndMaintenance.md');
+                $path = base_path('docs/Task/SetubSTB/6-Troubleshooting.md');
                 break;
             default:
                 $this->title = 'Documentation';
