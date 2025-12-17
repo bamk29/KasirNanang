@@ -47,7 +47,7 @@ class GoodsReceiptForm extends Component
     public function mount($receiptId = null)
     {
         $this->suppliers = Supplier::orderBy('name')->get();
-        $this->purchaseOrders = PurchaseOrder::whereIn('status', ['ordered', 'partially_received'])->orderBy('order_number')->get();
+        $this->purchaseOrders = PurchaseOrder::whereIn('status', ['ordered', 'partially_received', 'received'])->orderBy('order_number')->get();
 
         if ($receiptId) {
             $receipt = GoodsReceipt::with('items.product')->findOrFail($receiptId);
@@ -75,33 +75,52 @@ class GoodsReceiptForm extends Component
         } else {
             $this->receipt_date = now()->format('Y-m-d');
             
-            // Check for po_id query parameter
+            // Check for po_id query parameter (but don't auto-load)
             if (request()->has('po_id')) {
-                $poId = request()->query('po_id');
-                $this->purchase_order_id = $poId;
-                $this->updatedPurchaseOrderId($poId);
+                $this->purchase_order_id = request()->query('po_id');
             }
         }
     }
 
     public function updatedPurchaseOrderId($poId)
     {
-        if (!$poId) {
-            $this->supplier_id = null;
-            $this->dispatch('items-loaded', []);
+        // Disabled auto-load - user must click "Tarik Data" button
+        // This method kept for compatibility but does nothing
+    }
+
+    public function loadPOData()
+    {
+        if (!$this->purchase_order_id) {
             return;
         }
 
-        $po = PurchaseOrder::with('items.product')->findOrFail($poId);
+        $po = PurchaseOrder::with('items.product')->findOrFail($this->purchase_order_id);
         $this->supplier_id = $po->supplier_id;
-        $items = [];
+        
+        // Build transformed items array for Goods Receipt
+        $transformedItems = [];
 
         foreach ($po->items as $poItem) {
-            $remaining_qty = $poItem->quantity - $poItem->received_quantity;
+            $unitType = $poItem->unit_type ?? 'unit';
+            $itemsPerBox = $poItem->items_per_box ?? ($poItem->product->units_in_box ?? 1);
+            
+            // Calculate qty for display based on unit_type
+            // If bought by box, database stores total units, need to calc back to qty box
+            if ($unitType === 'box' && $itemsPerBox > 1) {
+                $qtyOrdered = $poItem->quantity / $itemsPerBox; // 200 / 200 = 1
+                $qtyReceived = $poItem->received_quantity / $itemsPerBox;
+            } else {
+                $qtyOrdered = $poItem->quantity;
+                $qtyReceived = $poItem->received_quantity;
+            }
+            
+            $remaining_qty = $qtyOrdered - $qtyReceived;
+            
             if ($remaining_qty > 0) {
-                $items[] = [
+                $transformedItems[] = [
                     'product_id' => $poItem->product_id,
                     'product_name' => $poItem->product->name,
+                    'po_quantity' => $qtyOrdered,
                     'quantity_received' => $remaining_qty,
                     'cost' => $poItem->cost,
                     'retail_price' => $poItem->product->retail_price,
@@ -109,13 +128,20 @@ class GoodsReceiptForm extends Component
                     'wholesale_min_qty' => $poItem->product->wholesale_min_qty,
                     'total_cost' => $remaining_qty * $poItem->cost,
                     'po_item_id' => $poItem->id,
+                    'is_box' => $unitType === 'box',
+                    'units_in_box' => $poItem->product->units_in_box ?? 1,
                 ];
             }
         }
-        $this->dispatch('items-loaded', $items);
+        
+        // Set to property for backend access
+        $this->items = $transformedItems;
+        
+        // Dispatch transformed items to frontend
+        $this->dispatch('items-loaded', items: $transformedItems);
     }
 
-    public function saveReceipt()
+    public function saveAsDraft()
     {
         $this->validate();
 
@@ -127,7 +153,32 @@ class GoodsReceiptForm extends Component
             $receipt->total_amount = $this->total_amount;
             $receipt->save();
 
-            $expenseByCategory = [];
+            foreach ($this->items as $itemData) {
+                // Save receipt items only (no stock update)
+                $receipt->items()->create([
+                    'product_id' => $itemData['product_id'],
+                    'quantity_received' => $itemData['quantity_received'],
+                    'cost' => $itemData['cost'],
+                    'total_cost' => $itemData['total_cost'],
+                ]);
+            }
+        });
+
+        session()->flash('message', 'Draft penerimaan barang berhasil disimpan. Stok belum diperbarui.');
+        return redirect()->route('goods-receipts.index');
+    }
+
+    public function saveAsReceived()
+    {
+        $this->validate();
+
+        DB::transaction(function () {
+            $receipt = new GoodsReceipt();
+            $receipt->fill($this->only(['supplier_id', 'purchase_order_id', 'receipt_date', 'notes']));
+            $receipt->receipt_number = 'GR-' . now()->format('YmdHis');
+            $receipt->user_id = Auth::id();
+            $receipt->total_amount = $this->total_amount;
+            $receipt->save();
 
             foreach ($this->items as $itemData) {
                 // 1. Create Receipt Item
@@ -141,7 +192,10 @@ class GoodsReceiptForm extends Component
                 // 2. Update Product Stock & Cost
                 $product = Product::find($itemData['product_id']);
                 if ($product) {
-                    // Update harga dulu (Stock di-update lewat adjustStock)
+                    // Use quantity_received directly (already calculated in frontend)
+                    $actualStock = $itemData['quantity_received'];
+
+                    // Update prices
                     $product->cost_price = $itemData['cost'];
                     $product->retail_price = $itemData['retail_price'];
                     $product->wholesale_price = $itemData['wholesale_price'] ?? 0;
@@ -151,27 +205,32 @@ class GoodsReceiptForm extends Component
                         $product->box_cost = $itemData['cost'] * $product->units_in_box;
                     }
 
-                    // Gunakan adjustStock utk update stok + catat ledger + SAVE model
+                    // Update stock using adjustStock (saves product automatically)
+                    $isBox = $itemData['is_box'] ?? false;
                     $product->adjustStock(
-                        $itemData['quantity_received'], 
+                        $actualStock, 
                         'purchase', 
-                        'Received from ' . $receipt->receipt_number, 
+                        'Received from ' . $receipt->receipt_number . ($isBox ? ' (Box)' : ' (Unit)'), 
                         $receipt->id
                     );
-
-                    // Prepare for financial logging
-                    $businessUnit = ($product->category_id == 1) ? 'giling_bakso' : 'nanang_store';
-                    if (!isset($expenseByCategory[$businessUnit])) {
-                        $expenseByCategory[$businessUnit] = 0;
-                    }
-                    $expenseByCategory[$businessUnit] += $itemData['total_cost'];
                 }
 
                 // 3. Update PO Item received quantity if applicable
                 if ($this->purchase_order_id && isset($itemData['po_item_id'])) {
-                    $poItem = PurchaseOrderItem::find($itemData['po_item_id']);
+                    $poItem = \App\Models\PurchaseOrderItem::find($itemData['po_item_id']);
                     if ($poItem) {
-                        $poItem->increment('received_quantity', $itemData['quantity_received']);
+                        // Convert quantity_received back to total units for DB
+                        // Because DB stores total units, not box qty
+                        $unitType = $poItem->unit_type ?? 'unit';
+                        $itemsPerBox = $poItem->items_per_box ?? 1;
+                        
+                        if ($unitType === 'box' && $itemsPerBox > 1) {
+                            // quantity_received from frontend is already in units
+                            // So use it directly
+                            $poItem->increment('received_quantity', $itemData['quantity_received']);
+                        } else {
+                            $poItem->increment('received_quantity', $itemData['quantity_received']);
+                        }
                     }
                 }
             }
@@ -179,27 +238,15 @@ class GoodsReceiptForm extends Component
             // 4. Update PO status if applicable
             if ($this->purchase_order_id) {
                 $po = PurchaseOrder::with('items')->find($this->purchase_order_id);
-                $all_items_fully_received = $po->items->every(fn($item) => $item->received_quantity >= $item->quantity);
-                
-                $po->status = $all_items_fully_received ? 'received' : 'partially_received';
-                $po->save();
-            }
-
-            // 5. Log Financial Transaction
-            foreach ($expenseByCategory as $unit => $amount) {
-                if ($amount > 0) {
-                    \App\Models\FinancialTransaction::create([
-                        'business_unit' => $unit,
-                        'type' => 'expense',
-                        'category' => 'pembelian_stok',
-                        'amount' => $amount,
-                        'description' => 'Penerimaan barang via ' . $receipt->receipt_number,
-                        // 'goods_receipt_id' => $receipt->id, // Removed as column doesn't exist
-                        'user_id' => auth()->id(),
-                        'date' => $this->receipt_date,
+                if ($po) {
+                    $all_items_fully_received = $po->items->every(fn($item) => $item->received_quantity >= $item->quantity);
+                    $po->update([
+                        'status' => $all_items_fully_received ? 'received' : 'partially_received'
                     ]);
                 }
             }
+
+            // Note: No financial transaction logged (user will input manually)
         });
 
         session()->flash('message', 'Penerimaan barang berhasil disimpan dan stok telah diperbarui.');

@@ -1,4 +1,4 @@
-<div x-data="goodsReceiptForm(@js($items))" x-on:items-loaded.window="loadItems($event.detail)">
+<div x-data="goodsReceiptForm(@js($items))">
     <div class="p-4 sm:p-6 lg:p-8">
         <div class="sm:flex sm:items-center">
             <div class="sm:flex-auto">
@@ -41,12 +41,26 @@
                         </div>
                         <div>
                             <label for="purchase_order_id" class="block text-sm font-medium text-gray-700">Dari Purchase Order (PO)</label>
-                            <select wire:model="purchase_order_id" id="purchase_order_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" @if($is_finalized) disabled @endif>
-                                <option value="">Penerimaan Manual</option>
-                                @foreach($purchaseOrders as $po)
-                                    <option value="{{ $po->id }}">{{ $po->order_number }} - {{ $po->supplier->name }}</option>
-                                @endforeach
-                            </select>
+                            <div class="flex gap-2">
+                                <select wire:model="purchase_order_id" id="purchase_order_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" @if($is_finalized) disabled @endif>
+                                    <option value="">Penerimaan Manual</option>
+                                    @foreach($purchaseOrders as $po)
+                                        <option value="{{ $po->id }}">{{ $po->order_number }} - {{ $po->supplier->name }}</option>
+                                    @endforeach
+                                </select>
+                                @if(!$is_finalized)
+                                <button 
+                                    wire:click="loadPOData" 
+                                    :disabled="!$wire.purchase_order_id"
+                                    class="mt-1 inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                    wire:loading.attr="disabled"
+                                    wire:target="loadPOData"
+                                >
+                                    <span wire:loading.remove wire:target="loadPOData">📥 Tarik Data</span>
+                                    <span wire:loading wire:target="loadPOData">Loading...</span>
+                                </button>
+                                @endif
+                            </div>
                         </div>
                     </div>
                     <div class="mt-6">
@@ -87,7 +101,12 @@
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6 w-2/5">Produk</th>
-                                    <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Jumlah</th>
+                                    @if(!$is_finalized)
+                                    <th class="px-3 py-3.5 text-center text-sm font-semibold text-gray-900">Box</th>
+                                    <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Qty PO</th>
+                                    <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Isi Box</th>
+                                    @endif
+                                    <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Qty Diterima</th>
                                     <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Harga Modal</th>
                                     <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Harga Jual</th>
                                     <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Harga Grosir</th>
@@ -103,6 +122,17 @@
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr>
                                         <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6" x-text="item.product_name"></td>
+                                        @if(!$is_finalized)
+                                        <td class="px-3 py-4 text-sm text-center">
+                                            <input type="checkbox" x-model="item.is_box" @change="autoFillQuantityReceived(item)" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        </td>
+                                        <td class="px-3 py-4 text-sm">
+                                            <input type="number" :value="item.po_quantity" readonly class="w-16 rounded-md border-gray-300 bg-gray-100 shadow-sm text-right">
+                                        </td>
+                                        <td class="px-3 py-4 text-sm">
+                                            <input type="number" :value="item.units_in_box" readonly class="w-16 rounded-md border-gray-300 bg-gray-100 shadow-sm text-right">
+                                        </td>
+                                        @endif
                                         <td class="px-3 py-4 text-sm">
                                             <input type="number" x-model.number="item.quantity_received" @input="calculateTotals()" class="w-20 rounded-md border-gray-300 shadow-sm" @if($is_finalized) disabled @endif>
                                         </td>
@@ -131,7 +161,7 @@
                                 </template>
                                 <template x-if="items.length === 0">
                                     <tr>
-                                        <td colspan="{{ $is_finalized ? 5 : 6 }}" class="px-6 py-8 text-center text-sm text-gray-500">
+                                        <td :colspan="{{ $is_finalized ? 8 : 12 }}" class="px-6 py-8 text-center text-sm text-gray-500">
                                             Belum ada item yang ditambahkan.
                                         </td>
                                     </tr>
@@ -139,7 +169,7 @@
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="{{ $is_finalized ? 4 : 5 }}" class="py-3 pl-4 pr-3 text-right text-sm font-semibold text-gray-900 sm:pl-6">Total Keseluruhan</td>
+                                    <td :colspan="{{ $is_finalized ? 7 : 12 }}" class="py-3 pl-4 pr-3 text-right text-sm font-semibold text-gray-900 sm:pl-6">Total Keseluruhan</td>
                                     <td class="px-3 py-3 text-left text-sm font-semibold text-gray-900" x-text="formatCurrency(grandTotal)"></td>
                                     @if(!$is_finalized)
                                     <td></td>
@@ -153,10 +183,14 @@
 
                 <!-- Actions -->
                 @if(!$is_finalized)
-                <div class="flex justify-end">
-                    <button @click="save()" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-indigo-700">
-                        <span wire:loading.remove>Simpan Penerimaan</span>
-                        <span wire:loading>Menyimpan...</span>
+                <div class="flex justify-end gap-3">
+                    <button @click="saveAsDraft()" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-6 py-3 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50">
+                        <span wire:loading.remove wire:target="saveAsDraft">💾 Simpan (Draft)</span>
+                        <span wire:loading wire:target="saveAsDraft">Menyimpan...</span>
+                    </button>
+                    <button @click="saveAsReceived()" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-indigo-700">
+                        <span wire:loading.remove wire:target="saveAsReceived">✅ Diterima (Update Stok)</span>
+                        <span wire:loading wire:target="saveAsReceived">Menyimpan...</span>
                     </button>
                 </div>
                 @endif
@@ -177,7 +211,10 @@
                         ...item,
                         retail_price: item.retail_price || 0,
                         wholesale_price: item.wholesale_price || 0,
-                        wholesale_min_qty: item.wholesale_min_qty || 0
+                        wholesale_min_qty: item.wholesale_min_qty || 0,
+                        is_box: item.is_box || false,
+                        units_in_box: item.units_in_box || 1,
+                        po_quantity: item.po_quantity || 0
                     }));
                     this.calculateTotals();
                     
@@ -206,12 +243,16 @@
                         }, 300);
                     });
 
-                    Livewire.on('items-loaded', newItems => {
+                    Livewire.on('items-loaded', (event) => {
+                        const newItems = event.items || event;
                         this.items = newItems.map(item => ({
                             ...item,
                             retail_price: item.retail_price || 0,
                             wholesale_price: item.wholesale_price || 0,
-                            wholesale_min_qty: item.wholesale_min_qty || 0
+                            wholesale_min_qty: item.wholesale_min_qty || 0,
+                            is_box: item.is_box || false,
+                            units_in_box: item.units_in_box || 1,
+                            po_quantity: item.po_quantity || 0
                         }));
                         this.calculateTotals();
                     });
@@ -313,10 +354,34 @@
                     this.items.forEach(item => {
                         let qty = parseFloat(item.quantity_received) || 0;
                         let cost = parseFloat(item.cost) || 0;
+                        
+                        // Total cost based on quantity_received
                         item.total_cost = qty * cost;
                         total += item.total_cost;
                     });
                     this.grandTotal = total;
+                },
+                autoFillQuantityReceived(item) {
+                    // Auto-fill quantity_received based on checkbox
+                    let poQty = parseFloat(item.po_quantity) || 0;
+                    let unitsInBox = parseFloat(item.units_in_box) || 1;
+                    
+                    console.log('🔧 Auto-fill called:', {
+                        is_box: item.is_box,
+                        po_quantity: poQty,
+                        units_in_box: unitsInBox,
+                        calculated: item.is_box ? (poQty * unitsInBox) : poQty
+                    });
+                    
+                    if (item.is_box) {
+                        item.quantity_received = poQty * unitsInBox; // 1 × 200 = 200
+                    } else {
+                        item.quantity_received = poQty; // 1
+                    }
+                    
+                    console.log('✅ New quantity_received:', item.quantity_received);
+                    
+                    this.calculateTotals();
                 },
                 addProduct(product) {
                     const existingItemIndex = this.items.findIndex(item => item.product_id === product.id);
@@ -330,12 +395,15 @@
                         this.items.push({
                             product_id: product.id,
                             product_name: product.name,
+                            po_quantity: 0,
                             quantity_received: 1,
                             cost: product.cost_price || 0,
                             retail_price: product.retail_price || 0,
                             wholesale_price: product.wholesale_price || 0,
                             wholesale_min_qty: product.wholesale_min_qty || 0,
                             total_cost: product.cost_price || 0,
+                            is_box: false,
+                            units_in_box: product.units_in_box || 1
                         });
                     }
                     
@@ -377,11 +445,17 @@
                 },
                 removeItem(index) {
                     this.items.splice(index, 1);
+                    this.calculateTotals();
                 },
-                save() {
+                saveAsDraft() {
                     this.$wire.set('items', this.items);
                     this.$wire.set('total_amount', this.grandTotal);
-                    this.$wire.saveReceipt();
+                    this.$wire.saveAsDraft();
+                },
+                saveAsReceived() {
+                    this.$wire.set('items', this.items);
+                    this.$wire.set('total_amount', this.grandTotal);
+                    this.$wire.saveAsReceived();
                 },
                 formatCurrency(amount) {
                     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount || 0);
