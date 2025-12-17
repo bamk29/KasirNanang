@@ -553,6 +553,19 @@
                             </div>
                         </div>
                     </a>
+
+                    <!-- Dokumentasi -->
+                    <a href="{{ route('system.documentation') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-blue-500 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(37,99,235,0.6)] group-hover:scale-110 group-hover:bg-blue-900 transition-all duration-300 ring-4 ring-blue-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-blue-700 transition-colors">Dokumentasi</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Panduan Sistem</p>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </section>
             @endif
