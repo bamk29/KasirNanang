@@ -40,11 +40,14 @@ sudo systemctl restart php8.3-fpm
 Cara paling aman di server custom adalah manual download agar tidak konflik dependency.
 
 ```bash
-cd /var/www/html
-sudo wget https://www.phpmyadmin.net/downloads/phpMyAdmin-latest-all-languages.zip
-sudo unzip phpMyAdmin-latest-all-languages.zip
-sudo mv phpMyAdmin-*-all-languages phpmyadmin
-sudo rm phpMyAdmin-latest-all-languages.zip
+cd /srv/phpmyadmin
+sudo apt install phpmyadmin
+
+tunggu installan dan jangan centang lighttpd ataupun apache2 tekan tab dan enter
+lalu pilih yes untuk config db
+password root mariadb: atau pake password root mysql atau pake root armbian
+
+setelah selesai, restart mariadb
 ```
 
 **Konfigurasi Nginx untuk phpMyAdmin & Laravel:**

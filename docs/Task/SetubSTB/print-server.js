@@ -7,18 +7,13 @@ const { Buffer } = require('buffer');
 const { createCanvas, loadImage } = require('canvas');
 const QRCode = require('qrcode');
 
-// --- LIBRARY SISTEM ---
-const { exec } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-
 const app = express();
 app.use(express.json());
 
 // --- KONFIGURASI PRINTER ---
 let printer = new ThermalPrinter({
     type: PrinterTypes.EPSON,
-    interface: '/dev/null',
+    interface: '/dev/usb/lp0',  // Direct USB printer
     characterSet: 'PC437_USA',
     removeSpecialCharacters: true,
     options: {
@@ -26,7 +21,6 @@ let printer = new ThermalPrinter({
     }
 });
 
-const CUPS_PRINTER_NAME = "Printer-Iware";
 const separator = "--------------------------------"; // 32 strip
 const MAX_WIDTH = 32;
 
@@ -281,28 +275,17 @@ app.post('/print', async (req, res) => {
                 break;
         }
 
-        const buffer = printer.getBuffer();
-        const tempFilePath = path.join('/tmp', `print_${Date.now()}.bin`);
-        fs.writeFileSync(tempFilePath, buffer);
-
-        const command = `lp -d ${CUPS_PRINTER_NAME} ${tempFilePath}`;
-
-        exec(command, (error, stdout, stderr) => {
-            try { fs.unlinkSync(tempFilePath); } catch (e) { }
-            if (error) {
-                console.error(`❌ Error CUPS: ${error.message}`);
-                return res.status(500).json({ success: false, message: "Gagal." });
-            }
-            res.json({ success: true, message: "Sukses." });
-        });
+        // Direct execute ke printer USB
+        await printer.execute();
+        res.json({ success: true, message: "Print sukses" });
 
     } catch (error) {
         console.error("❌ Error Server:", error);
-        res.status(500).json({ success: false, message: "Error server." });
+        res.status(500).json({ success: false, message: error.message });
     }
 });
 
 const PORT = 8000;
-app.listen(PORT, '127.0.0.1', () => {
-    console.log(`✅ Server (Fix Header) siap di port ${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`✅ Print Server ready on port ${PORT}`);
 });
