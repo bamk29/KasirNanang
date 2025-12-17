@@ -53,23 +53,28 @@ Buat file config baru:
 sudo nano /etc/nginx/sites-available/nanangstore
 ```
 
-Isi (Sesuaikan path):
+Isi (Copy-paste langsung):
 ```nginx
 # Server Block 1: Aplikasi NanangStore (Port 80)
 server {
     listen 80;
     server_name localhost;
-    root /var/www/nanangstore/public;
+    root /srv/NanangStore/public;
 
     index index.php index.html index.htm;
 
+    # PENTING: Gunakan try_files $uri untuk fix redirect loop
     location / {
-        try_files $uri $uri/ /index.php?$query_string;
+        try_files $uri $uri/ =404;
     }
 
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\.ht {
+        deny all;
     }
 }
 
@@ -77,17 +82,24 @@ server {
 server {
     listen 8081;
     server_name localhost;
-    root /var/www/html/phpmyadmin; # Pastikan path ini benar sesuai install manual
+    root /srv/phpmyadmin;
 
     index index.php index.html index.htm;
 
+    access_log /var/log/nginx/pma_access.log;
+    error_log /var/log/nginx/pma_error.log;
+
     location / {
-        try_files $uri $uri/ /index.php?$query_string;
+        try_files $uri $uri/ =404;
     }
 
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\.ht {
+        deny all;
     }
 }
 ```
