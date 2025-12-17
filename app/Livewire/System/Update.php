@@ -20,12 +20,22 @@ class Update extends Component
     {
         $this->output = [];
         $this->output[] = "Checking for updates...";
+        $this->output[] = "Working directory: " . base_path();
         
         try {
-            $result = Process::run('git fetch origin && git status -uno');
+            $result = Process::path(base_path())->run('git fetch origin && git status -uno');
             $this->streamOutput($result->output());
+            
+            if ($result->successful()) {
+                $this->output[] = "Check completed!";
+                $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Check update berhasil!']);
+            } else {
+                $this->output[] = "Check failed!";
+                $this->output[] = "Error: " . $result->errorOutput();
+            }
         } catch (\Exception $e) {
             $this->output[] = "Error: " . $e->getMessage();
+            $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Error: ' . $e->getMessage()]);
         }
     }
 
@@ -34,6 +44,7 @@ class Update extends Component
         $this->isUpdating = true;
         $this->output = [];
         $this->output[] = "Starting update process...";
+        $this->output[] = "Working directory: " . base_path();
 
         $os = PHP_OS_FAMILY;
         $command = '';
@@ -61,16 +72,17 @@ class Update extends Component
 
         $this->output[] = "Executing: $command";
 
-        // Dispatch background process or run synchronously
-        // For simplicity and output capturing, we'll try synchronous tailored
+        // Run with working directory set
         try {
              // 5 minutes timeout
-            $process = Process::timeout(300)->start($command);
+            $process = Process::path(base_path())->timeout(300)->start($command);
             
             while ($process->running()) {
                 $output = $process->latestOutput();
-                $this->streamOutput($output);
-                // sleep(1); // Optional: prevent tight loop
+                if (!empty($output)) {
+                    $this->streamOutput($output);
+                }
+                usleep(100000); // 100ms delay to prevent tight loop
             }
             
             $result = $process->wait();
@@ -81,11 +93,13 @@ class Update extends Component
                 $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Update Berhasil!']);
             } else {
                 $this->output[] = "Update failed!";
+                $this->output[] = "Error: " . $result->errorOutput();
                  $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Update Gagal!']);
             }
 
         } catch (\Exception $e) {
             $this->output[] = "Execution Error: " . $e->getMessage();
+            $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Error: ' . $e->getMessage()]);
         }
 
         $this->isUpdating = false;
