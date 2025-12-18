@@ -3,6 +3,7 @@
     x-on:customer:selected.window="setCustomer($event.detail.customer)" x-on:customer:cleared.window="customer = null; include_old_debt = false; calculateFinalTotal();"
     x-on:transaction-saved.window="window.location.href = '/pos/invoice/' + $event.detail.id"
     x-on:cart:reset.window="resetCart()" x-on:customer-selected-in-modal.window="showCustomerWarningModal = false"
+    x-on:customer-skip-pay.window="skipToPay()" x-on:customer-skip-hold.window="skipToHold()"
     @shortcut:pay.window="initiatePayment()" @shortcut:hold.window="initiateHold()"
     @shortcut:reduction.window="toggleManualReduction()" @shortcut:quantity.window="focusLastItemQuantity()"
     @shortcut:customer.window="focusCustomerSearch()"
@@ -632,6 +633,20 @@
                 this.isOpen = true;
             },
             handleKeydown(e) {
+                // Allow F2 (Pay) and F4 (Hold) to bypass local handling and trigger global actions
+                if (e.key === 'F2') {
+                    e.preventDefault();
+                    this.isOpen = false;
+                    this.$dispatch('customer-skip-pay');
+                    return;
+                }
+                if (e.key === 'F4') {
+                    e.preventDefault();
+                    this.isOpen = false;
+                    this.$dispatch('customer-skip-hold');
+                    return;
+                }
+
                 // STOP PROPAGATION to prevent global POS listeners (like ArrowDown navigation) from triggering!
                 if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) {
                     e.stopPropagation();
@@ -784,6 +799,13 @@
 
             initiatePayment() {
                 if (this.items.length === 0) return;
+                
+                // Allow "Double F2" to skip customer selection if warning is already open
+                if (this.showCustomerWarningModal) {
+                    this.skipToPay();
+                    return;
+                }
+
                 this.recalculate(); // Recalculate everything first
 
                 if (!this.customer) {
@@ -795,6 +817,13 @@
 
             initiateHold() {
                 if (this.items.length === 0) return;
+
+                // Allow "Double F4" to skip customer selection if warning is already open
+                if (this.showCustomerWarningModal) {
+                    this.skipToHold();
+                    return;
+                }
+
                 if (!this.customer) {
                     this.showCustomerWarningModal = true;
                 } else {
