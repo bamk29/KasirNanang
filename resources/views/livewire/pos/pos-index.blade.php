@@ -453,6 +453,7 @@
             ghostQuery: '', // Buffer for F3 Ghost Input
             categoryId: '',
             isLoading: true,
+            fetchTimeout: null, // Debounce timer
             lastFetchId: 0, // Track request order
             selectedIndex: -1, // -1 means no selection
             ignoreNextSearchQueryWatch: false,
@@ -643,6 +644,15 @@
             },
 
             fetchProducts() {
+                // Debounce to prevent double-fetching on initialization (Watcher vs Init race)
+                if (this.fetchTimeout) clearTimeout(this.fetchTimeout);
+                
+                this.fetchTimeout = setTimeout(() => {
+                    this.executeFetch();
+                }, 50); // 50ms buffer to merge upgrade/init calls
+            },
+
+            executeFetch() {
                 // Generate unique ID for this request to prevent race conditions (stale overwrites)
                 const requestId = Date.now();
                 this.lastFetchId = requestId;
@@ -677,12 +687,8 @@
                         this.products = data; 
                         this.isLoading = false;
                         
-                        // DEBUG REQUESTED BY USER
-                        if (this.currentCustomerId) {
-                            console.log('📦 Fetched Products for Customer ID:', this.currentCustomerId);
-                            console.log('🔥 Recommended Items:', data.filter(p => p.is_recommended));
-                            console.log('📋 All Products:', data);
-                        }
+                        // DEBUG REQUESTED BY USER - Removed strict checks to keep log cleaner
+                        // if (this.currentCustomerId) ...
                     })
                     .catch(error => {
                         if (requestId === this.lastFetchId) {
