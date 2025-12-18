@@ -35,20 +35,41 @@
             </div>
         @else
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                @php
+                    $customerCounts = $transactions->whereNotNull('customer_id')->groupBy('customer_id')->map->count();
+                @endphp
                 @foreach ($transactions as $transaction)
-                    <div class="bg-white rounded-xl shadow-md p-4 flex flex-col h-full text-center">
+                    @php
+                        $isDuplicate = false;
+                        if ($transaction->customer_id) {
+                            $isDuplicate = ($customerCounts[$transaction->customer_id] ?? 0) > 1;
+                        }
+                    @endphp
+                    <div class="bg-white rounded-xl shadow-md p-4 flex flex-col h-full text-center relative {{ $isDuplicate ? 'border-2 border-red-500 ring-4 ring-red-100' : '' }}">
+                        @if ($isDuplicate)
+                            <div class="absolute -top-3 -right-3 bg-red-500 text-white rounded-full p-1.5 shadow-md z-10 animate-bounce">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                        @endif
                         <div class="flex-grow">
                             <p class="text-xs text-gray-500">{{ $transaction->created_at->diffForHumans() }}</p>
                             <p class="mt-2 font-semibold text-gray-800 truncate">{{ $transaction->customer->name ?? 'Pelanggan Umum' }}</p>
+                            
+                            @if ($isDuplicate)
+                                <p class="text-[10px] text-red-600 font-bold bg-red-100 rounded-full px-2 py-0.5 inline-block mb-1">Duplikat!</p>
+                            @endif
+
                             <p class="mt-1 text-lg font-bold text-blue-600">Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}</p>
                         </div>
-                        <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col space-y-2 md:flex-row md:space-x-2 md:space-y-0">
+                        <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col space-y-2">
                             <a href="{{ route('pos.index', ['resume' => $transaction->id]) }}"
-                               class="flex-1 text-center px-3 py-2 bg-blue-500 text-white rounded-lg text-sm font-semibold hover:bg-blue-600 transition-colors duration-200">
+                               class="w-full text-center px-3 py-2 bg-blue-500 text-white rounded-lg text-sm font-semibold hover:bg-blue-600 transition-colors duration-200">
                                 Lanjutkan
                             </a>
                             <button wire:click="confirmCancel({{ $transaction->id }})"
-                               class="flex-1 text-center px-3 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 transition-colors duration-200">
+                               class="w-full text-center px-3 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 transition-colors duration-200">
                                 Batalkan
                             </button>
                         </div>

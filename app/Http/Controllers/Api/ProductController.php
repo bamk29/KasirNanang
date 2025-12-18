@@ -18,64 +18,120 @@ class ProductController extends Controller
     {
         $search = $request->query('q', '');
         $categoryId = $request->query('category_id', '');
+        $customerId = $request->query('customer_id', '');
 
-        // Generate a unique cache key based on query parameters
-        $cacheKey = 'products_' . md5($search . '_' . $categoryId);
-
-        // Define cache duration: 30 minutes for default list (popular), 
-        // but we won't cache search results to ensure real-time accuracy for specific queries.
-        // Actually, let's only cache the "default popular list" (no search, no category)
-        if (empty($search) && empty($categoryId)) {
-            return Cache::remember('products_popular_default', 1800, function () {
-                return $this->fetchProducts('', '');
-            });
-        }
-
-        // For search results or filtered lists, we fetch directly (or could cache with shorter TTL if needed)
-        return $this->fetchProducts($search, $categoryId);
+        // If performing a specific search or category filter, strict caching is difficult/unnecessary 
+        // because combinations are infinite. We fetch directly.
+        // But for the default view (no search, no category), we can leverage caching carefully.
+        
+        // HOWEVER, with the new requirement to show "Personal Recommendations" at the top for a specific customer,
+        // the "default view" now depends on WHO the customer is.
+        
+        return $this->fetchProducts($search, $categoryId, $customerId);
     }
 
-    private function fetchProducts($search, $categoryId)
+    private function fetchProducts($search, $categoryId, $customerId = null)
     {
+        // 1. Base Query Construction with Usage Stats join (Always join for consistent sorting)
         $query = Product::query()
-            ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type');
+            ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+            ->leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id');
 
+        // 2. Handle Search & Category Filtering
         if ($search) {
-             // For search, we do NOT need the join with product_usages, which makes it faster
+             // Optimized search
             $query->where(function ($q) use ($search) {
-                $q->where('products.name', 'like', "%{$search}%")
+                $q->where('products.name', 'like', "{$search}%")
+                  ->orWhere('products.code', 'like', "{$search}%")
+                  ->orWhere('products.name', 'like', "%{$search}%")
                   ->orWhere('products.code', 'like', "%{$search}%")
                   ->orWhere('products.description', 'like', "%{$search}%");
             });
-             // Add ordering for search results
-            $query->orderBy('products.name', 'asc');
-        } else {
-            // Only join usage stats for the default "Popular" list
-            $query->leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id')
+            
+            // Order by: 
+            // 1. Relevance (Exact/Prefix)
+            // 2. Popularity (Most used items first)
+            // 3. Alphabetical
+            $query->orderByRaw("CASE WHEN products.name = ? THEN 1 WHEN products.code = ? THEN 2 WHEN products.name LIKE ? THEN 3 WHEN products.code LIKE ? THEN 4 ELSE 5 END", [$search, $search, "{$search}%", "{$search}%"])
                   ->orderBy('product_usages.usage_count', 'desc')
                   ->orderBy('products.name', 'asc');
+
+            $products = $query->when($categoryId, fn($q) => $q->where('products.category_id', $categoryId))
+                ->limit(100) // Increased limit to prevent relevant items from being cut off
+                ->get()
+                ->map(function($p) { $p->is_recommended = false; return $p; });
+        } elseif ($categoryId) {
+            // Category Filter
+             $products = $query->where('products.category_id', $categoryId)
+                ->orderBy('products.name', 'asc')
+                ->limit(50)->get()
+                ->map(function($p) { $p->is_recommended = false; return $p; });
+
+        } elseif ($customerId) {
+            // 3. Customer Recommendations (Default View with Customer)
+            
+            // A. Personal Recommendations
+            $recommendations = TransactionDetail::whereHas('transaction', function ($q) use ($customerId) {
+                    $q->where('customer_id', $customerId);
+                })
+                ->select('product_id', DB::raw('count(*) as frequency'))
+                ->with('product')
+                ->groupBy('product_id')
+                ->orderByDesc('frequency')
+                ->limit(20)
+                ->get()
+                ->map(function ($item) {
+                    $product = $item->product;
+                    if ($product) {
+                        $product->is_recommended = true;
+                        // Manual select fields if needed, or rely on model serialization
+                    }
+                    return $product;
+                })
+                ->filter()
+                ->values();
+                
+            $recommendedIds = $recommendations->pluck('id')->toArray();
+            
+            // B. Global Popular Items (excluding recommendations)
+            // Base query already has leftJoin to product_usages, so we can just order by usage_count
+            $globalPopular = Product::leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id')
+                  ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+                  ->whereNotIn('products.id', $recommendedIds)
+                  ->orderBy('product_usages.usage_count', 'desc')
+                  ->orderBy('products.name', 'asc')
+                  ->limit(30)
+                  ->get()
+                  ->map(function ($product) {
+                      $product->is_recommended = false;
+                      return $product;
+                  });
+                  
+             $products = $recommendations->merge($globalPopular);
+             
+        } else {
+            // 4. Default Global Popular (No Customer)
+            // Base query has leftJoin, so just order
+            $query->orderBy('product_usages.usage_count', 'desc')
+                  ->orderBy('products.name', 'asc');
+                  
+            $products = $query->limit(50)->get()
+                ->map(function($p) { $p->is_recommended = false; return $p; });
         }
 
-        $products = $query
-            ->when($categoryId, fn($q) => $q->where('products.category_id', $categoryId))
-            ->limit(50)
-            ->get();
-            
-        // Fix Duplicate Key Error: Force unique by ID at collection level
-        // Especially critical when leftJoin is used
-        $products = $products->unique('id')->values();
-        
-        // Calculate virtual stock for bundle products
+        // Common Post-Processing: Bundle Stock
         $products = $products->map(function ($product) {
             if ($product->product_type === 'bundle') {
-                // Load bundle components and calculate available quantity
                 $bundleProduct = Product::with('bundleComponents')->find($product->id);
-                $product->stock = $bundleProduct->getAvailableQuantity();
+                if ($bundleProduct) {
+                    $product->stock = $bundleProduct->getAvailableQuantity();
+                }
             }
             return $product;
         });
-
-        return response()->json($products);
+        
+        // Ensure values are re-indexed and unique
+        return response()->json($products->unique('id')->values());
     }
 
     public function getByCode($code)
@@ -132,9 +188,20 @@ class ProductController extends Controller
             ->map(function ($item) {
                 return $item->product;
             })
-            ->filter(); // Filter out nulls if product was deleted
+            ->filter()
+            ->values();
 
-        return response()->json($products->values());
+        // Fallback: If no personal history, return global popular products
+        if ($products->isEmpty()) {
+             $products = Product::leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id')
+                  ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+                  ->orderBy('product_usages.usage_count', 'desc')
+                  ->orderBy('products.name', 'asc')
+                  ->limit(20)
+                  ->get();
+        }
+
+        return response()->json($products);
     }
 
     public function search(Request $request)

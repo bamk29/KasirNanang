@@ -1,11 +1,9 @@
 <div x-data="posManager()"
      x-init="init()"
      @cart-updated.window="cartItemIds = $event.detail.items.map(item => item.id); cartTotal = $event.detail.total || 0"
-     @cart:reset.window="if (!isDesktop) isCartVisible = false"
-     @cart:reset.window="if (!isDesktop) isCartVisible = false"
+     @cart:reset.window="handleCartReset()"
+     @transaction-saved.window="handleCartReset()"
      @pending-transaction-loaded.window="if (!isDesktop) isCartVisible = true"
-     @customer:selected.window="setCustomer($event.detail.customer)"
-     @customer:cleared.window="clearCustomer()"
      @customer:selected.window="setCustomer($event.detail.customer)"
      @customer:cleared.window="clearCustomer()"
      @keydown.window="handleGlobalKeydown($event)"
@@ -31,7 +29,7 @@
         <div class="flex-shrink-0 bg-white/80 backdrop-blur-md p-3 space-y-3 z-10 lg:shadow sticky top-0">
             <div class="flex items-center gap-2">
                 <div class="relative flex-1">
-                    <input x-ref="searchInput" x-model.debounce.300ms="searchQuery" @keydown.enter="if(!isScanning) fetchProducts()" type="text"
+                    <input x-ref="searchInput" x-model.debounce.300ms="searchQuery" @keydown.enter="if(!isScanning) fetchProducts()" @keyup="debugTyping($event)" type="text"
                         :readonly="isScannerMode"
                         :class="{ 'bg-gray-100 focus:bg-gray-100 cursor-not-allowed': isScannerMode, 'bg-white focus:ring-4 focus:ring-blue-100': !isScannerMode && !isSearchFocusedByShortcut, 'ring-4 ring-yellow-300 focus:ring-yellow-300 transition-none': isSearchFocusedByShortcut }"
                         class="border-gray-300 rounded-xl px-4 py-2.5 w-full text-base shadow-sm focus:border-blue-500 transition-all duration-200 pr-32" placeholder="Cari produk atau scan barcode...">
@@ -96,13 +94,7 @@
                             Semua
                         </button>
 
-                        <!-- Sering Dibeli (Conditional) -->
-                        <button x-show="isCustomerSelected" @click="categoryId = 'recommendations'"
-                            class="flex-none px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-200 active:scale-95"
-                            :class="{ 'bg-purple-600 text-white shadow-md shadow-purple-500/30': categoryId === 'recommendations', 'bg-purple-50 text-purple-700 border border-purple-100 hover:bg-purple-100': categoryId !== 'recommendations' }"
-                            style="display: none;">
-                            ★ Sering Dibeli
-                        </button>
+
 
                         <!-- Pinned Categories (ID 1 & 15) -->
                         <template x-for="category in categories.filter(c => c.id == 1 || c.id == 15)" :key="category.id">
@@ -160,8 +152,14 @@
                         class="relative bg-white rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all duration-200 cursor-pointer border border-gray-300 overflow-hidden group"
                         :class="{
                             'ring-4 ring-blue-600 ring-offset-2': cartItemIds.includes(product.id),
-                            'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isModalOpen && !showShortcutModal && !isCartModalOpen
+                            'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isModalOpen && !showShortcutModal && !isCartModalOpen,
+                            'border-pink-500 border-2': product.is_recommended && index !== selectedIndex
                         }">
+
+                        <!-- Pink Badge for Recommended Items (Moved to Bottom Right) -->
+                        <div x-show="product.is_recommended" class="absolute bottom-0 right-0 z-10 bg-pink-500 text-white text-[10px] font-bold px-2 py-1 rounded-tl-lg shadow-sm">
+                            FAVORIT
+                        </div>
 
                         <button @click.stop="quickAddToCart(product)" x-show="!cartItemIds.includes(product.id)" class="absolute top-1 right-1 z-10 w-8 h-8 bg-white/90 backdrop-blur-sm text-emerald-600 rounded-full hover:bg-emerald-500 hover:text-white active:scale-90 transition-all flex items-center justify-center shadow-lg border border-emerald-100 group-hover:scale-110">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
@@ -195,26 +193,23 @@
         </div>
     </div>
 
-    <!-- Cart Section (Desktop) -->
-    <div class="hidden lg:flex lg:w-1/3 xl:w-1/3 flex-col h-full border-l bg-white">
-        <livewire:pos.cart />
-    </div>
-
-    <!-- Mobile Cart -->
-    <div x-show="!isDesktop" x-cloak>
-        <!-- Backdrop -->
-        <div x-show="isCartVisible" @click="isCartVisible = false"
+    <!-- UNIFIED CART SECTION (Single Component for Mobile & Desktop) -->
+    <!-- Wrapper ensures correct positioning on Desktop -->
+    <div class="lg:w-1/3 xl:w-1/3 lg:border-l lg:bg-white lg:flex lg:flex-col lg:h-full lg:static">
+        
+        <!-- Mobile Backdrop (Hidden on Sidebar Mode) -->
+        <div x-show="isCartVisible && !isDesktop" @click="isCartVisible = false"
              x-transition:enter="ease-out duration-300"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
              x-transition:leave="ease-in duration-200"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/40 z-30" x-cloak>
+             class="fixed inset-0 bg-black/40 z-30 lg:hidden" x-cloak>
         </div>
 
-        <!-- Floating Action Button (FAB) -->
-        <div x-show="!isCartVisible" class="fixed bottom-6 right-6 z-20">
+        <!-- Mobile FAB (Hidden on Sidebar Mode) -->
+        <div x-show="!isCartVisible" class="fixed bottom-6 right-6 z-20 lg:hidden" x-cloak>
             <button @click="isCartVisible = true" class="relative bg-blue-600 text-white rounded-full h-16 w-16 flex items-center justify-center shadow-lg hover:bg-blue-700 active:scale-95 transition-transform">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                 <span x-show="cartItemIds.length > 0" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center" x-text="cartItemIds.length"></span>
@@ -222,17 +217,20 @@
             </button>
         </div>
 
-        <!-- Cart Bottom Sheet -->
-        <div x-show="isCartVisible"
-             class="fixed bottom-0 left-0 right-0 z-40 flex flex-col bg-white rounded-t-2xl shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.1)]"
-             :style="isLandscape ? 'height: 65vh;' : 'height: 85vh;'"
+        <!-- SHARED CART CONTAINER -->
+        <!-- Mobile: Fixed Bottom Sheet | Desktop: Static Sidebar -->
+        <div x-show="isCartVisible || isDesktop"
+             class="fixed bottom-0 left-0 right-0 z-40 flex flex-col bg-white rounded-t-2xl shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.1)] lg:shadow-none lg:rounded-none lg:static lg:h-full lg:w-full lg:bg-transparent lg:z-auto"
+             :style="!isDesktop ? (isLandscape ? 'height: 65vh;' : 'height: 85vh;') : ''"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="transform translate-y-full"
              x-transition:enter-end="transform translate-y-0"
              x-transition:leave="transition ease-in duration-300"
              x-transition:leave-start="transform translate-y-0"
              x-transition:leave-end="transform translate-y-full">
-            <div class="p-3 bg-white border-b border-gray-200 flex items-center justify-between rounded-t-2xl">
+             
+            <!-- Mobile Header (Close Button etc - Hidden on Desktop) -->
+            <div class="p-3 bg-white border-b border-gray-200 flex items-center justify-between rounded-t-2xl lg:hidden">
                 <div class="flex items-center gap-2">
                     <h2 class="font-bold text-lg text-gray-800">Keranjang</h2>
                     <button @click="shareBill()" class="text-green-600 hover:text-green-800 p-1 rounded-full hover:bg-green-50" title="Copy Struk WA">
@@ -243,7 +241,10 @@
                     <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
-            <div class="flex-1 bg-gray-100 min-h-0">
+            
+            <!-- THE LIVEWIRE COMPONENT -->
+            <!-- Use bg-white for desktop consistency, bg-gray-100 for mobile separation -->
+            <div class="flex-1 bg-gray-100 lg:bg-white min-h-0 overflow-hidden relative">
                 <livewire:pos.cart />
             </div>
         </div>
@@ -265,17 +266,6 @@
 
     <!-- Quantity Modal -->
     <div x-show="isModalOpen" x-cloak 
-        @keydown.window="
-            if (isModalOpen) {
-                if (['+', '=', 'ArrowUp'].includes($event.key)) {
-                    $event.preventDefault();
-                    increment();
-                } else if (['-', '_', 'ArrowDown'].includes($event.key)) {
-                    $event.preventDefault();
-                    decrement();
-                }
-            }
-        "
         class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4">
         <div @click.away="closeModal()" class="bg-white rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-sm mx-auto">
             <div class="flex justify-between items-start mb-4">
@@ -463,9 +453,10 @@
             ghostQuery: '', // Buffer for F3 Ghost Input
             categoryId: '',
             isLoading: true,
-            selectedIndex: -1, // -1 means no selection
+            lastFetchId: 0, // Track request order
             selectedIndex: -1, // -1 means no selection
             ignoreNextSearchQueryWatch: false,
+            ignoreNextCategoryWatch: false,
             recommendedProducts: [],
             isCustomerSelected: false,
             currentCustomerId: null,
@@ -541,9 +532,15 @@
                     this.$store.ui.isBottomNavVisible = true;
                 });
 
-                this.$watch('searchQuery', () => {
-                    if (this.isScanning) return;
+                this.$watch('searchQuery', (value) => {
+                    console.log('👀 Watcher ACTIVE. Query:', value, 'Ignore:', this.ignoreNextSearchQueryWatch, 'IsScanning:', this.isScanning); // DEBUG watcher
+                    
+                    if (this.isScanning) {
+                         console.log('🛑 Aborting: Scanner Mode is ON'); 
+                         return;
+                    }
                     if (this.ignoreNextSearchQueryWatch) {
+                        console.log('✋ Watcher IGNORED due to flag');
                         this.ignoreNextSearchQueryWatch = false;
                         return;
                     }
@@ -553,17 +550,22 @@
                     }
                     // Otherwise, filter products as a normal user types
                     this.selectedIndex = -1; // Reset selection on new search
+                    // SET FLAG before changing categoryId to prevent loop
+                    this.ignoreNextCategoryWatch = true;
                     this.categoryId = ''; // Reset category filter
                     this.fetchProducts();
                 });
                 this.$watch('categoryId', (value) => {
-                    this.selectedIndex = -1; // Reset selection on new category
-                    this.searchQuery = ''; // Reset search query
-                    if (value === 'recommendations') {
-                        this.products = this.recommendedProducts;
-                    } else {
-                        this.fetchProducts();
+                    // CHECK FLAG and skip if triggered by searchQuery watcher
+                    if (this.ignoreNextCategoryWatch) {
+                        this.ignoreNextCategoryWatch = false;
+                        return;
                     }
+                    
+                    this.selectedIndex = -1; // Reset selection on new category
+                    this.searchQuery = ''; // Only clear search if user clicked category
+                    
+                    this.fetchProducts();
                 });
 
                 // F3 Scanner Mode Watcher - Switch Focus to Ghost Input
@@ -617,11 +619,17 @@
             },
 
             setCustomer(customer) {
-                this.isCustomerSelected = true;
-                this.currentCustomerId = customer.id;
+                console.log('👤 setCustomer called with:', customer); // DEBUG
                 this.customer = customer;
+                this.currentCustomerId = customer ? customer.id : null;
+                this.isCustomerSelected = !!customer;
                 this.selectedIndex = -1; // Reset product selection to avoid confusion
-                this.fetchRecommendations(customer.id);
+                
+                // UNIFIED WORKFLOW: 
+                // We do NOT switch category anymore.
+                // We just refresh the product list, and the backend will merge recommendations at the top.
+                console.log('🔄 Calling fetchProducts() from setCustomer...'); // DEBUG
+                this.fetchProducts();
             },
 
             clearCustomer() {
@@ -634,8 +642,23 @@
                 }
             },
 
-            fetchRecommendations(customerId) {
-                fetch(`/api/products/recommendations/${customerId}`, {
+            fetchProducts() {
+                // Generate unique ID for this request to prevent race conditions (stale overwrites)
+                const requestId = Date.now();
+                this.lastFetchId = requestId;
+
+                console.log('🚀 fetchProducts START. RequestID:', requestId, 'CustomerID:', this.currentCustomerId); // DEBUG
+                this.isLoading = true;
+                
+                // Base URL
+                let url = `/api/products?q=${this.searchQuery}&category_id=${this.categoryId}`;
+                
+                // NEW: Pass customer_id to fetch personalized recommendations
+                if (this.currentCustomerId) {
+                    url += `&customer_id=${this.currentCustomerId}`;
+                }
+                
+                fetch(url, {
                     headers: {
                         'X-XSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
@@ -644,11 +667,29 @@
                 })
                     .then(response => response.json())
                     .then(data => {
-                        this.recommendedProducts = data;
-                        // Optional: Auto-switch to recommendations if found
-                        if (data.length > 0) this.categoryId = 'recommendations';
+                        // RACE CONDITION FIX:
+                        // If a newer request has started since this one, ignore this result
+                        if (requestId !== this.lastFetchId) {
+                            console.log('⚠️ Ignoring stale response. RequestID:', requestId, 'Latest:', this.lastFetchId);
+                            return;
+                        }
+
+                        this.products = data; 
+                        this.isLoading = false;
+                        
+                        // DEBUG REQUESTED BY USER
+                        if (this.currentCustomerId) {
+                            console.log('📦 Fetched Products for Customer ID:', this.currentCustomerId);
+                            console.log('🔥 Recommended Items:', data.filter(p => p.is_recommended));
+                            console.log('📋 All Products:', data);
+                        }
                     })
-                    .catch(error => console.error('Error fetching recommendations:', error));
+                    .catch(error => {
+                        if (requestId === this.lastFetchId) {
+                             console.error('Error fetching products:', error); 
+                             this.isLoading = false;
+                        }
+                    });
             },
 
             handleEscape() {
@@ -666,7 +707,11 @@
             },
 
             resetSearchAndFocus() {
+                // Optimize: prevent fetching "All Products" (default view) when clearing.
+                // We assume user is about to type something new immediately.
+                this.ignoreNextSearchQueryWatch = true; 
                 this.searchQuery = '';
+                this.products = []; // Clear grid immediately for visual feedback
                 this.selectedIndex = -1;
                 if (this.isDesktop) {
                     this.$refs.searchInput.focus();
@@ -685,9 +730,40 @@
                 return 3;                    // mobile
             },
 
+            handleCartReset() {
+                // Reset all UI state after payment/hold
+                this.categoryId = '';
+                this.searchQuery = '';
+                this.selectedIndex = -1;
+                this.clearCustomer();
+                
+                // Handle mobile cart visibility
+                if (!this.isDesktop) {
+                    this.isCartVisible = false;
+                }
+                
+                // Re-fetch default product list
+                this.fetchProducts();
+            },
+
             // Keyboard Listeners (Refactored to Alpine Method)
             handleGlobalKeydown(e) {
-                // Shortcut global
+                // === MODAL-SPECIFIC KEYS (when quantity modal open) ===
+                if (this.isModalOpen) {
+                    if (['+', '=', 'ArrowUp'].includes(e.key)) {
+                        e.preventDefault();
+                        this.increment();
+                        return;
+                    }
+                    if (['-', '_', 'ArrowDown'].includes(e.key)) {
+                        e.preventDefault();
+                        this.decrement();
+                        return;
+                    }
+                    // Other keys pass through to default modal handling
+                }
+                
+                // === GLOBAL SHORTCUTS (work everywhere except when blocked) ===
                 if (e.key === 'F2') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:pay')); return; }
                 if (e.key === 'F3') { e.preventDefault(); this.isScannerMode = !this.isScannerMode; return; }
                 if (e.key === 'F4') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:hold')); return; }
@@ -695,6 +771,12 @@
                 if (e.key === 'F8') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:quantity')); return; }
                 if (e.key === 'F9') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:customer')); return; }
                 if (e.key === 'Escape') { this.handleEscape(); return; }
+                
+                // !!! CRITICAL: Ignore other shortcuts if customer modal is open (prevent leak)
+                // We check for the presence of the customer modal in the DOM or focus state
+                if (document.activeElement && document.activeElement.closest('[x-data="customerSearch()"]')) {
+                    return;
+                }
                 
                 const targetIsInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable;
                 const targetIsSearch = e.target === this.$refs.searchInput;
@@ -796,7 +878,9 @@
                 // Check if input is fast (scanner usually < 30-50ms, but Bluetooth can be slower)
                 const isFast = timeDiff < 150; // Increased from 60
 
-                if (isFast) {
+                // FIX: Do NOT enable scanner mode if user is typing in the search box.
+                // This allows humans to type fast (80-100ms) without triggering "Scanner Mode ABORT"
+                if (isFast && !targetIsSearch) {
                     this.isScanning = true;
                     if (this.scanningTimeout) clearTimeout(this.scanningTimeout);
                     this.scanningTimeout = setTimeout(() => {
@@ -846,6 +930,12 @@
 
                 // Ignore special keys
                 if (e.key.length > 1) return;
+
+                // CRITICAL FIX: If typing in Search Box, DO NOT use barcode buffer.
+                // Prevents "System Confused" (Search Debounce vs Scanner Timeout race condition)
+                if (targetIsSearch) {
+                    return;
+                }
 
                 this.barcodeBuffer += e.key;
                 
@@ -931,36 +1021,7 @@
                     .then(response => response.json())
                     .then(data => { this.categories = data; });
             },
-            fetchProducts() {
-                return new Promise((resolve, reject) => {
-                    this.isLoading = true;
-                    const params = new URLSearchParams({ q: this.searchQuery, category_id: this.categoryId });
-                    fetch(`/api/products?${params}`, {
-                        headers: {
-                            'X-XSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                            'Accept': 'application/json'
-                        },
-                        credentials: 'include'
-                    })
-                        .then(response => response.json())
-                        .then(data => {
-                            // Fix race condition: If category is now 'recommendations', ignore this result
-                            if (this.categoryId === 'recommendations') {
-                                this.isLoading = false;
-                                resolve();
-                                return;
-                            }
-                            this.products = data.slice(0, 40);
-                            this.isLoading = false;
-                            resolve();
-                        })
-                        .catch(error => {
-                            console.error('Error fetching products:', error);
-                            this.isLoading = false;
-                            reject(error);
-                        });
-                });
-            },
+
 
             // Cart Methods
             quickAddToCart(product) {
@@ -1092,6 +1153,26 @@
             shareBill() {
                 // Dispatch event to Livewire to handle bill sharing (since we need cart items)
                 window.Livewire.dispatch('share-bill');
+            },
+
+            // DEBUGGING TOOLS
+            debugTyping(e) {
+                const now = Date.now();
+                if (!this.lastDebugKeyTime) {
+                    this.lastDebugKeyTime = now;
+                    return;
+                }
+                const diff = now - this.lastDebugKeyTime;
+                this.lastDebugKeyTime = now;
+                
+                const speedType = diff < 50 ? '⚡ FAST (Scanner/Robot)' : (diff < 150 ? '🏎️ FAST (Human)' : '🚶 SLOW');
+                
+                console.groupCollapsed(`⌨️ Key: "${e.key}" | Diff: ${diff}ms | ${speedType}`);
+                console.log('Current Query:', this.searchQuery);
+                console.log('Input Value:', e.target.value);
+                console.log('Is Scanner Mode:', this.isScannerMode);
+                console.log('Pending Watcher:', this.ignoreNextSearchQueryWatch);
+                console.groupEnd();
             }
         }
     }

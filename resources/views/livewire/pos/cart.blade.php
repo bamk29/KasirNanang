@@ -165,9 +165,7 @@
         <div @click="showCustomerWarningModal = false" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
         
         <!-- Content -->
-        <div @keydown.F2.prevent="skipToPay()"
-            @keydown.F4.prevent="skipToHold()"
-            class="relative bg-white rounded-2xl shadow-xl w-full max-w-md transform transition-all">
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md transform transition-all">
 
             <div class="p-6 relative">
                 <h3 class="text-lg font-bold text-gray-800 mb-4">Pilih atau Buat Pelanggan</h3>
@@ -191,7 +189,7 @@
                 </div>
                 <div x-data="customerSearch()" class="relative" :class="{'mb-52': isOpen}">
                     <input type="text" x-ref="customerSearchInput" x-model.debounce.300ms="searchQuery"
-                        @focus="handleFocus()" @keydown="handleKeydown($event)" @keydown.escape="if(isOpen) { isOpen = false; $event.stopPropagation(); }"
+                        @focus="handleFocus()" @keydown="handleKeydown($event)" @keydown.escape="if(isOpen) { isOpen = false; $event.stopPropagation(); } else { showCustomerWarningModal = false; }"
                         placeholder="Cari pelanggan (nama/telp)..."
                         class="w-full pl-4 pr-10 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <div x-show="isOpen" x-transition
@@ -260,13 +258,11 @@
                 </button>
             </div>
             <div class="p-4 md:p-6 space-y-4 overflow-y-auto flex-1">
-                <!-- Total Section -->
-                <div class="text-center">
-                    <p class="text-gray-500 text-sm md:text-base">Total Awal</p>
-                    <p class="text-2xl md:text-3xl font-bold text-gray-500 transition-all"
-                       :class="{'line-through': manualReductionAmount > 0}"
-                       x-text="formatCurrency(finalTotalBeforeReduction)"></p>
-                </div>
+                <!-- Total Section (Moved/Merged below) -->
+                <!-- <div class="text-center"> -->
+                <!--    <p class="text-gray-500 text-sm md:text-base">Total Awal</p> -->
+                <!--    <p class="text-2xl md:text-3xl font-bold text-gray-500..." ...></p> -->
+                <!-- </div> -->
 
                 <!-- Manual Reduction Section -->
                 <div>
@@ -327,24 +323,45 @@
                 </template>
 
                 <!-- New Final Total Section -->
-                <div class="text-center p-3 bg-blue-50 rounded-lg border-t-4 border-b-4 border-blue-200">
-                    <p class="text-blue-600 text-sm md:text-base font-semibold">TOTAL TAGIHAN AKHIR</p>
-                    <p class="text-3xl md:text-4xl font-bold text-blue-700" x-text="formatCurrency(final_total)"></p>
+                <!-- COMPACT TOTAL SECTION (3 Col: Subtotal | Final | Rounding) -->
+                <div class="px-2 py-2 bg-blue-50 rounded-lg border-y-2 border-blue-200">
+                    <div class="flex items-end justify-between">
+                        <!-- Left: Subtotal (Small) -->
+                        <div class="text-left w-1/4">
+                            <p class="text-[10px] font-medium text-gray-400 uppercase tracking-tighter">Awal</p>
+                            <p class="text-xs font-bold text-gray-500 truncate"
+                               :class="{'line-through decoration-red-400': manualReductionAmount > 0}"
+                               x-text="formatCurrency(finalTotalBeforeReduction)"></p>
+                        </div>
+                        
+                        <!-- Center: Total Tagihan (Huge) -->
+                        <div class="text-center flex-1 mx-1">
+                             <p class="text-[10px] font-bold text-blue-600 uppercase tracking-wide mb-0.5 leading-none">Total Tagihan</p>
+                             <p class="text-3xl md:text-3xl font-black text-blue-700 leading-none tracking-tight" x-text="formatCurrency(final_total)"></p>
+                        </div>
+
+                        <!-- Right: Sebutkan (Big, similar to Total) -->
+                        <div class="text-right w-1/4">
+                             <div class="inline-block bg-white/60 px-1 rounded">
+                                 <p class="text-[9px] font-bold text-slate-500 uppercase tracking-tighter leading-none mb-0.5">Sebutkan</p>
+                                 <p class="text-lg md:text-xl font-black text-slate-600 leading-none" x-text="formatCurrency(getRoundedTotal(final_total))"></p>
+                             </div>
+                        </div>
+                    </div>
                 </div>
                 
-                <!-- Payment Method Section -->
-                <div>
-                    <label class="block text-sm font-semibold mb-2">Metode Pembayaran</label>
-                    <div class="grid grid-cols-3 gap-2">
+                <!-- Payment Method Section (Compressed) -->
+                <div class="mt-2">
+                    <div class="grid grid-cols-3 gap-1">
                         <template x-for="method in ['cash', 'transfer', 'debt']" :key="method">
-                            <label class="p-3 border rounded-lg text-center cursor-pointer select-none transition"
+                            <label class="py-1.5 px-1 border rounded text-center cursor-pointer select-none transition"
                                 :class="{ 
-                                    'bg-blue-600 text-white border-blue-600': payment_method === method, 
-                                    'bg-gray-100 hover:bg-gray-200 text-gray-700': payment_method !== method && (method !== 'debt' || customer),
-                                    'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400': method === 'debt' && !customer
+                                    'bg-blue-600 text-white border-blue-600 shadow-sm': payment_method === method, 
+                                    'bg-white hover:bg-gray-50 text-gray-600': payment_method !== method && (method !== 'debt' || customer),
+                                    'opacity-50 cursor-not-allowed bg-gray-50 text-gray-300': method === 'debt' && !customer
                                 }">
                                 <input type="radio" class="hidden" x-model="payment_method" :value="method" :disabled="method === 'debt' && !customer">
-                                <span x-text="method === 'cash' ? 'Tunai' : method === 'transfer' ? 'Transfer' : 'Hutang'"></span>
+                                <span class="text-xs md:text-sm font-bold block leading-tight" x-text="method === 'cash' ? 'Tunai' : method === 'transfer' ? 'Transfer' : 'Hutang'"></span>
                             </label>
                         </template>
                     </div>
@@ -354,15 +371,33 @@
                 <template x-if="payment_method !== 'debt'">
                     <div>
                         <label class="block text-sm font-semibold mb-2">Uang Dibayarkan</label>
+                        
+                        <!-- Moved Error Message Here -->
+                        <template x-if="underpaymentError">
+                            <div class="flex items-center gap-2 bg-red-100 border border-red-400 text-red-700 px-3 py-2 rounded text-sm font-bold mb-2 animate-bounce">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>Uang kurang! Pilih pelanggan untuk hutang.</span>
+                            </div>
+                        </template>
+
                         <input type="text" x-ref="paidAmountInput" x-model="paid_amount_display"
                             @input="formatPaidAmount($event)" 
                             @keydown.enter.prevent.stop="completePayment()"
                             placeholder="0"
-                            class="w-full border rounded-lg p-2 font-bold text-lg text-right focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                            :class="{'border-red-500 focus:ring-red-500 ring-red-200 bg-red-50 text-red-900': (change < 0 && payment_method !== 'debt') || underpaymentError, 'border-gray-300 focus:ring-blue-500': !((change < 0 && payment_method !== 'debt') || underpaymentError)}"
+                            class="w-full border rounded-lg p-2 font-bold text-lg text-right focus:ring-2 focus:outline-none transition-colors duration-200" />
                         <div class="mt-3 grid grid-cols-4 gap-2 text-sm">
-                            <template x-for="val in [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]"
-                                :key="val">
-                                <button class="px-2 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 font-semibold"
+                            <template x-for="val in [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]" :key="val">
+                                <button class="px-2 py-2 rounded-lg font-bold shadow-sm border transition-colors text-xs md:text-sm"
+                                    :class="{
+                                        'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200': val < 2000,
+                                        'bg-stone-100 text-stone-700 border-stone-300 hover:bg-stone-200': val === 2000,
+                                        'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200': val === 5000,
+                                        'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200': val === 10000,
+                                        'bg-green-100 text-green-700 border-green-300 hover:bg-green-200': val === 20000,
+                                        'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200': val === 50000,
+                                        'bg-red-100 text-red-700 border-red-300 hover:bg-red-200': val === 100000
+                                    }"
                                     @click="addPaidAmount(val)" x-text="val.toLocaleString('id-ID')"></button>
                             </template>
                             <button class="px-2 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 col-span-2 font-semibold flex items-center justify-center gap-1" @click="setPaidAmount(final_total)">
@@ -376,17 +411,13 @@
                                 otomatis ditambahkan sebagai hutang pelanggan.
                             </div>
                         </template>
-                        <template x-if="underpaymentError">
-                            <div class="text-red-500 text-sm mt-2">Uang kurang & tidak ada pelanggan terpilih untuk
-                                mencatat hutang!</div>
-                        </template>
                     </div>
                 </template>
 
-                <!-- Change Section -->
-                <div>
-                    <label class="block text-sm font-semibold mb-2">Kembalian</label>
-                    <div class="text-4xl md:text-5xl font-bold"
+                <!-- Change Section (Compact Horizontal) -->
+                <div class="flex items-center justify-between py-1">
+                    <label class="text-sm font-semibold text-gray-700">Kembalian</label>
+                    <div class="text-3xl md:text-4xl font-bold"
                         :class="{ 'text-red-600': change < 0, 'text-green-600': change >= 0 }"
                         x-text="formatCurrency(change)"></div>
                 </div>
@@ -488,7 +519,7 @@
         <div @click="showHoldConfirmation = false" class="absolute inset-0 bg-black/30"></div>
 
         <!-- Content -->
-        <div @keydown.enter.window.prevent="if(showHoldConfirmation) { holdSale(); showHoldConfirmation = false; }"
+        <div @keydown.enter.window.prevent="if(showHoldConfirmation && !isProcessingHold) { holdSale(); }"
              class="relative bg-white rounded-2xl shadow-xl w-full max-w-sm transform transition-all">
 
             <div class="p-6 text-center">
@@ -514,9 +545,10 @@
                     class="mt-3 sm:mt-0 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2.5 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:w-auto sm:text-sm">
                     Batal
                 </button>
-                <button x-ref="confirmHoldButton" @click="holdSale(); showHoldConfirmation = false;" type="button"
-                    class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2.5 bg-yellow-500 text-base font-medium text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:w-auto sm:text-sm">
-                    Ya, Tunda Transaksi
+                <button x-ref="confirmHoldButton" @click="holdSale()" :disabled="isProcessingHold" type="button"
+                    class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2.5 bg-yellow-500 text-base font-medium text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto sm:text-sm">
+                    <span x-show="!isProcessingHold">Ya, Tunda Transaksi</span>
+                    <span x-show="isProcessingHold">Memproses...</span>
                 </button>
             </div>
         </div>
@@ -600,6 +632,11 @@
                 this.isOpen = true;
             },
             handleKeydown(e) {
+                // STOP PROPAGATION to prevent global POS listeners (like ArrowDown navigation) from triggering!
+                if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) {
+                    e.stopPropagation();
+                }
+
                 if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     this.selectedIndex = (this.selectedIndex + 1) % this.results.length;
@@ -653,6 +690,8 @@
             showManualReductionFields: false,
             discountForBakso: false, // Checkbox for Giling Bakso discount
             discountForNanang: false, // Checkbox for Nanang Store discount
+            isProcessingHold: false, // Prevent double-save for hold transaction
+            lastHoldTime: 0, // Timestamp guard for double-submit protection
 
             init() {
                 this.$watch('final_total', () => this.calculateChange());
@@ -937,15 +976,29 @@
             calculateChange() {
                 if (this.payment_method === 'debt') {
                     this.change = 0;
+                    this.underpaymentError = false; // Reset error on debt
                     return;
                 }
                 this.change = this.paid_amount - this.final_total;
+
+                // Real-time Underpayment Warning
+                // Show warning if: Paid amount is less than total AND No Customer is selected.
+                // (If Customer exists, it's considered Debt, not an error).
+                if (this.paid_amount > 0 && this.paid_amount < this.final_total && (!this.customer || !this.customer.id)) {
+                    this.underpaymentError = true;
+                } else {
+                    this.underpaymentError = false;
+                }
             },
 
             completePayment() {
                 if (this.isProcessingPayment) return;
                 if (this.paid_amount < this.final_total && (!this.customer || !this.customer.id)) {
                     this.underpaymentError = true;
+                    window.Livewire.dispatch('show-alert', {
+                        type: 'error',
+                        message: 'Uang pembayaran kurang & tidak ada pelanggan!'
+                    });
                     setTimeout(() => this.underpaymentError = false, 3000);
                     return;
                 }
@@ -983,17 +1036,7 @@
                 this.$wire.processPaymentFinal(this.items, paymentDetails);
             },
 
-            holdSale() {
-                let paymentDetails = {
-                    customer: this.customer,
-                    subtotal: this.subtotal,
-                    transaction_type: this.transaction_type,
-                    notes: this.notes,
-                    total_reduction_amount: this.manualReductionAmount || 0,
-                    reduction_notes: this.manualReductionNotes,
-                };
-                this.$wire.holdTransaction(this.items, paymentDetails);
-            },
+
 
             resetCart() {
                 this.items = [];
@@ -1031,6 +1074,20 @@
                     currency: 'IDR',
                     minimumFractionDigits: 0
                 }).format(amount);
+            },
+            
+            getRoundedTotal(amount) {
+                const total = parseInt(amount) || 0;
+                const remainder = total % 1000;
+                const base = total - remainder;
+                
+                if (remainder < 250) {
+                    return base; // Round Down (e.g. 100 -> 0)
+                } else if (remainder < 750) {
+                    return base + 500; // Round Mid (e.g. 300 -> 500)
+                } else {
+                    return base + 1000; // Round Up (e.g. 800 -> 1000)
+                }
             },
 
             // Shortcuts
@@ -1080,6 +1137,45 @@
                 this.$nextTick(() => {
                     window.dispatchEvent(new CustomEvent('focus-customer-search'));
                 });
+            },
+
+            holdSale() {
+                // [TRIPLE SAFETY] Global Window Lock (synced across instances)
+                const now = Date.now();
+                const globalLast = window.globalLastHoldTime || 0;
+                
+                // Check Global Lock
+                if (now - globalLast < 1000) return;
+                
+                // Check Local Lock
+                if (this.isProcessingHold) return;
+                
+                // Set Locks
+                window.globalLastHoldTime = now;
+                this.isProcessingHold = true;
+                this.lastHoldTime = now;
+                
+                // Prepare payment data (similar to preparePaymentData logic)
+                const paymentData = {
+                    customer: this.customer,
+                    subtotal: this.subtotal,
+                    final_total: this.final_total,
+                    include_old_debt: this.include_old_debt,
+                    payment_method: this.payment_method,
+                    transaction_type: this.transaction_type,
+                    notes: this.notes,
+                    total_reduction_amount: this.manualReductionAmount || 0,
+                    reduction_notes: this.manualReductionNotes,
+                };
+                
+                this.$wire.holdTransaction(this.items, paymentData)
+                    .then(() => {
+                        this.showHoldConfirmation = false;
+                        // isProcessingHold will be reset by the re-render or explicit false if needed
+                    })
+                    .finally(() => {
+                        this.isProcessingHold = false;
+                    });
             },
 
             // WhatsApp Share

@@ -642,151 +642,64 @@ class Cart extends Component
 
             $this->clearCart(); // Bersihkan state setelah berhasil
         } catch (\Exception $e) {
-            $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Gagal memproses pembayaran: ' . $e->getMessage()]);
+                    $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Gagal memproses pembayaran: ' . $e->getMessage()]);
         }
     }
 
         public function holdTransaction($cart, $paymentDetails)
-
         {
-
-    
-
-    
-
             if (empty($cart)) {
 
                 return $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Keranjang kosong.']);
 
             }
 
-    
 
             // Untuk transaksi pending, pelanggan tidak wajib, tapi dianjurkan
 
             $customerId = null;
-
             if (isset($paymentDetails['customer']) && is_array($paymentDetails['customer']) && isset($paymentDetails['customer']['id'])) {
-
                 $customerId = $paymentDetails['customer']['id'];
-
             }
 
-    
+            // [REVISED LOGIC] Allow multiple pending transactions per customer.
+            // We removed the blocking check and the overwrite logic.
+            // Each "Hold" action now creates a NEW pending transaction.
 
-            // Validasi: Pelanggan tidak boleh punya > 1 transaksi pending di hari yang sama
-
-            if ($customerId) {
-
-                $existingPending = Transaction::where('customer_id', $customerId)
-
-                    ->where('status', 'pending')
-
-                    ->whereDate('created_at', today())
-
-                    ->exists();
-
-    
-
-                if ($existingPending) {
-
-                    $customerName = $paymentDetails['customer']['name'] ?? 'Pelanggan';
-
-                    return $this->dispatch('show-alert', ['type' => 'error', 'message' => "{$customerName} sudah memiliki transaksi tunda untuk hari ini."]);
-
-                }
-
-            }
-
-    
-
-                                    $transaction = Transaction::create([
-
-    
-
-                                        'invoice_number' => 'PEND-' . now()->format('YmdHisu'),
-
-    
-
-                                        'user_id' => auth()->id(),
-
-    
-
-                                        'customer_id' => $customerId,
-
-    
-
-                                        'total_amount' => max(0, (float) $paymentDetails['subtotal'] - ((float) ($paymentDetails['total_reduction_amount'] ?? 0))),
-
-    
-
-                                        'paid_amount' => 0,
-
-    
-
-                                        'change_amount' => 0,
-
-    
-
-                                        'payment_method' => 'cash', // Default, bisa diubah nanti
-
-    
-
-                                        'transaction_type' => $paymentDetails['transaction_type'],
-
-    
-
-                                        'status' => 'pending', // Status PENTING
-
-    
-
-                                        'notes' => $paymentDetails['notes'],
-
-    
-
-                                        'total_reduction_amount' => (float) ($paymentDetails['total_reduction_amount'] ?? 0),
-
-    
-
-                                        'reduction_notes' => $paymentDetails['reduction_notes'] ?? '',
-
-    
-
-                                    ]);
-
-    
+            $transaction = Transaction::create([
+                'invoice_number' => 'PEND-' . now()->format('YmdHisu'),
+                'user_id' => auth()->id(),
+                'customer_id' => $customerId,
+                'total_amount' => max(0, (float) $paymentDetails['subtotal'] - ((float) ($paymentDetails['total_reduction_amount'] ?? 0))),
+                'paid_amount' => 0,
+                'change_amount' => 0,
+                'payment_method' => 'cash',
+                'transaction_type' => $paymentDetails['transaction_type'],
+                'status' => 'pending',
+                'notes' => $paymentDetails['notes'],
+                'total_reduction_amount' => (float) ($paymentDetails['total_reduction_amount'] ?? 0),
+                'reduction_notes' => $paymentDetails['reduction_notes'] ?? '',
+            ]);
 
             foreach ($cart as $item) {
-
                 // Stok tidak dikurangi saat transaksi ditunda, hanya saat penjualan selesai.
-
                 $product = \App\Models\Product::find($item['id']);
                 TransactionDetail::create([
-
                     'transaction_id' => $transaction->id,
-
                     'product_id' => $item['id'],
-
                     'quantity' => (float) $item['quantity'],
-
                     'price' => (float) $item['price'],
-
                     'subtotal' => (float) $item['subtotal'],
-
                     'cost_price' => $product ? $product->cost_price : 0,
-
                 ]);
-
             }
 
-    
+            // Artificial delay to ensure user sees "Processing..." state
+            sleep(1);
 
             $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Transaksi berhasil disimpan sebagai Tertunda.']);
-
-            $this->dispatch('cart:reset'); // Kirim event ke Alpine untuk reset
-
+            $this->dispatch('cart:reset');
             $this->clearCart();
-
         }
 
     public function render()
