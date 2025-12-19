@@ -459,9 +459,6 @@
             lastScannedBarcode: '',
             lastScanTime: 0,
             
-            // DEBUG State
-            showDebug: false,
-
             // Init
             init() {
                 this.fetchCategories();
@@ -1195,50 +1192,8 @@
                     <span class="text-xs text-gray-400 group-hover:text-emerald-100 mt-1">Masuk/Keluar Uang</span>
                 </a>
             </div>
-            
-            <!-- DEBUG TOGGLE -->
-            <div class="p-6 border-t bg-gray-50">
-                 <button @click="showDebug = !showDebug; showOpsModal = false" class="w-full py-3 bg-gray-800 hover:bg-black text-white rounded-xl font-bold transition-all">
-                    <span x-text="showDebug ? 'Matikan Debug Mode' : 'Aktifkan Debug Mode'"></span>
-                </button>
-            </div>
         </div>
     </div>
 </template>
-
-<!-- DEBUG OVERLAY -->
-<div x-show="showDebug" x-cloak class="fixed inset-0 z-[100] bg-black/80 text-white p-4 overflow-auto font-mono text-xs">
-    <div class="flex justify-between items-center mb-4 sticky top-0 bg-black/90 p-2 border-b border-gray-700">
-        <h2 class="text-xl font-bold text-red-500">DEBUG MODE ACTIVE</h2>
-        <button @click="showDebug = false" class="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600">Close</button>
-    </div>
-    
-    <div class="grid grid-cols-2 gap-4">
-        <div class="border border-gray-700 p-2 rounded">
-            <h3 class="font-bold text-green-400 mb-2">Status</h3>
-            <p>Scanning: <span x-text="isScanning"></span></p>
-            <p>Loading: <span x-text="isLoading"></span></p>
-            <p>Category ID: <span x-text="categoryId"></span></p>
-            <p>Search Query: <span x-text="searchQuery"></span></p>
-            <p>Products Count: <span x-text="products.length"></span></p>
-            <p>Categories Count: <span x-text="categories.length"></span></p>
-        </div>
-        
-        <div class="border border-gray-700 p-2 rounded">
-             <h3 class="font-bold text-blue-400 mb-2">First Category Sample</h3>
-             <pre x-text="JSON.stringify(categories[0], null, 2)" class="overflow-auto max-h-40"></pre>
-        </div>
-        
-        <div class="col-span-2 border border-gray-700 p-2 rounded">
-             <h3 class="font-bold text-yellow-400 mb-2">Products Data Snapshot (First 3)</h3>
-             <pre x-text="JSON.stringify(products.slice(0, 3), null, 2)" class="overflow-auto max-h-96"></pre>
-        </div>
-        
-        <div class="col-span-2 border border-gray-700 p-2 rounded">
-             <h3 class="font-bold text-purple-400 mb-2">Products Data Snapshot (Last 3)</h3>
-             <pre x-text="JSON.stringify(products.slice(-3), null, 2)" class="overflow-auto max-h-96"></pre>
-        </div>
-    </div>
-</div>
 </div>
 
