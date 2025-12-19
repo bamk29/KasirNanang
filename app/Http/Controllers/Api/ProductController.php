@@ -41,9 +41,16 @@ class ProductController extends Controller
     private function fetchProducts($search, $categoryId, $customerId = null)
     {
         // 1. Base Query Construction with Usage Stats join (Always join for consistent sorting)
+        // 1. Base Query Construction with Usage Stats join (Always join for consistent sorting)
+        // FIX: Use subquery to Aggregate usage counts first to prevent duplicate rows from exploding the result set
+        $usageSubquery = \Illuminate\Support\Facades\DB::table('product_usages')
+            ->select('product_id', \Illuminate\Support\Facades\DB::raw('SUM(usage_count) as usage_count'))
+            ->groupBy('product_id');
+
         $query = Product::query()
             ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
-            ->leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id');
+            // ->leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id');
+            ->leftJoinSub($usageSubquery, 'product_usages', 'products.id', '=', 'product_usages.product_id');
 
         // 2. Handle Search & Category Filtering
         if ($search) {
@@ -103,8 +110,11 @@ class ProductController extends Controller
             
             // B. Global Popular Items (excluding recommendations)
             // Base query already has leftJoin to product_usages, so we can just order by usage_count
-            $globalPopular = Product::leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id')
-                  ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+            // B. Global Popular Items (excluding recommendations)
+            // Base query already has leftJoin to product_usages, so we can just order by usage_count
+            // Fix: Apply same subquery join
+            $globalPopular = Product::select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+                  ->leftJoinSub($usageSubquery, 'product_usages', 'products.id', '=', 'product_usages.product_id')
                   ->whereNotIn('products.id', $recommendedIds)
                   ->orderBy('product_usages.usage_count', 'desc')
                   ->orderBy('products.name', 'asc')
@@ -215,9 +225,15 @@ class ProductController extends Controller
             ->values();
 
         // Fallback: If no personal history, return global popular products
+        // Fallback: If no personal history, return global popular products
         if ($products->isEmpty()) {
-             $products = Product::leftJoin('product_usages', 'products.id', '=', 'product_usages.product_id')
-                  ->select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+             // FIX: Duplicate prevention
+             $usageSubquery = \Illuminate\Support\Facades\DB::table('product_usages')
+                ->select('product_id', \Illuminate\Support\Facades\DB::raw('SUM(usage_count) as usage_count'))
+                ->groupBy('product_id');
+
+             $products = Product::select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
+                  ->leftJoinSub($usageSubquery, 'product_usages', 'products.id', '=', 'product_usages.product_id')
                   ->orderBy('product_usages.usage_count', 'desc')
                   ->orderBy('products.name', 'asc')
                   ->limit(20)
