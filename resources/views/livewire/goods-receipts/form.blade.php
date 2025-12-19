@@ -366,20 +366,11 @@
                     let poQty = parseFloat(item.po_quantity) || 0;
                     let unitsInBox = parseFloat(item.units_in_box) || 1;
                     
-                    console.log('🔧 Auto-fill called:', {
-                        is_box: item.is_box,
-                        po_quantity: poQty,
-                        units_in_box: unitsInBox,
-                        calculated: item.is_box ? (poQty * unitsInBox) : poQty
-                    });
-                    
                     if (item.is_box) {
                         item.quantity_received = poQty * unitsInBox; // 1 × 200 = 200
                     } else {
                         item.quantity_received = poQty; // 1
                     }
-                    
-                    console.log('✅ New quantity_received:', item.quantity_received);
                     
                     this.calculateTotals();
                 },

@@ -93,12 +93,7 @@
                 <div class="flex items-center gap-2">
                     <div class="flex-1 flex overflow-x-auto gap-2 pb-2 scrollbar-none">
                         
-                        <!-- DEBUG: On-Screen Info -->
-                        <div class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded border border-red-300 whitespace-nowrap flex items-center">
-                            BUGHUNT: CatID: <span x-text="categoryId || 'All'"></span> | 
-                            Query: <span x-text="searchQuery || 'Empty'"></span> |
-                            Count: <span x-text="categories.length"></span>
-                        </div>
+
 
                         <!-- Semua -->
                         <button @click="categoryId = ''"

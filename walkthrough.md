@@ -94,4 +94,5 @@ Menggunakan `x-teleport="body"` pada Quantity Modal agar tetap muncul meskipun k
 
 ### 2. iOS Specific Fixes
 - **Category Display:** Fixed an issue where the Category Panel might show stale data (or product alphabet mix-up) by adding a timestamp cache-buster (`?t=...`) to the `/api/categories` fetch request.
+- **Backend Logging:** Enabled temporary `Log::info` in `ProductController` to trace header/param anomalies for mobile devices.
 - **Focus Conflict:** Added `activeElement.blur()` before opening modals to release the virtual keyboard's grip on previous inputs.

@@ -27,6 +27,14 @@ class ProductController extends Controller
         // HOWEVER, with the new requirement to show "Personal Recommendations" at the top for a specific customer,
         // the "default view" now depends on WHO the customer is.
         
+        // DEBUG: Log incoming request params to debug Mobile issue
+        \Illuminate\Support\Facades\Log::info('Product Search Request:', [
+            'q' => $search, 
+            'cat_id' => $categoryId, 
+            'cust_id' => $customerId,
+            'is_mobile' => $request->header('User-Agent')
+        ]);
+
         return $this->fetchProducts($search, $categoryId, $customerId);
     }
 
