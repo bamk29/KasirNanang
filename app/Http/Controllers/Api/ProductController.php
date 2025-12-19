@@ -147,12 +147,19 @@ class ProductController extends Controller
 
     public function getCategories()
     {
+        // DEBUG: Force Clear Cache to verify fix
+        // Cache::forget('product_categories'); 
+        
         // Cache categories for 24 hours (86400 seconds)
         $categories = Cache::remember('product_categories', 86400, function () {
-            return Category::select('id', 'name')
+            $data = Category::select('id', 'name')
                 ->orderBy('name', 'asc')
                 ->get();
+            \Illuminate\Support\Facades\Log::info('DEBUG: Regenerating Category Cache', ['count' => $data->count(), 'sample' => $data->take(3)]);
+            return $data;
         });
+        
+        \Illuminate\Support\Facades\Log::info('DEBUG: Serving Categories', ['count' => $categories->count()]);
         
         return response()->json($categories);
     }

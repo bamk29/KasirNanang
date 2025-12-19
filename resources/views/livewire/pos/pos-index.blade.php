@@ -92,6 +92,13 @@
             <div x-data="{ showAll: false }">
                 <div class="flex items-center gap-2">
                     <div class="flex-1 flex overflow-x-auto gap-2 pb-2 scrollbar-none">
+                        
+                        <!-- DEBUG: On-Screen Info -->
+                        <div class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded border border-red-300 whitespace-nowrap flex items-center">
+                            BUGHUNT: <span x-text="'Count: ' + categories.length"></span> | 
+                            1st: <span x-text="categories.length > 0 ? categories[0].name : 'Empty'"></span>
+                        </div>
+
                         <!-- Semua -->
                         <button @click="categoryId = ''"
                             class="flex-none px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-200 active:scale-95"
@@ -1017,7 +1024,15 @@
                     credentials: 'include'
                 })
                     .then(response => response.json())
-                    .then(data => { this.categories = data; });
+                    .then(data => { 
+                        console.log('📦 Categories Fetched:', data); // DEBUG
+                        // Data Integrity Check
+                        if (data.length > 0 && data[0].hasOwnProperty('retail_price')) {
+                            console.error('🚨 CRITICAL: Product Data detected in Categories Variable!', data[0]);
+                            window.Livewire.dispatch('show-alert', { type: 'error', message: 'Error: Data Kategori Tercemar Produk!' });
+                        }
+                        this.categories = data; 
+                    });
             },
 
 
