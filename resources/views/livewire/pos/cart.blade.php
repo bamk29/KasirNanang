@@ -469,7 +469,7 @@
 
     <!-- NEW Quantity Modal -->
     <template x-teleport="body">
-        <div x-show="isQuantityModalOpen" x-cloak 
+        <div x-show="isQuantityModalOpen" x-trap.noscroll.inert="isQuantityModalOpen" x-cloak 
             class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4">
             <div @click.away="closeQuantityModal()" class="bg-white rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-md mx-auto">
                 <div class="flex justify-between items-start mb-4">
@@ -864,10 +864,12 @@
                     self.isQuantityModalOpen = true;
                     
                     self.$nextTick(() => {
-                        if (self.$refs.quantityModalInput) {
-                            self.$refs.quantityModalInput.focus();
-                            self.$refs.quantityModalInput.select();
-                        }
+                        setTimeout(() => {
+                            if (self.$refs.quantityModalInput) {
+                                self.$refs.quantityModalInput.focus();
+                                self.$refs.quantityModalInput.select();
+                            }
+                        }, 50); // Small delay to ensure transition completes
                     });
                 });
             },
@@ -1374,7 +1376,10 @@
             // Quantity Modal Helpers
             closeQuantityModal() {
                  this.isQuantityModalOpen = false;
-                 this.productForModal = null;
+                 setTimeout(() => {
+                    this.productForModal = null;
+                    this.quantityModalValue = 1;
+                 }, 300); // Wait for transition out
             },
             validateQuantityModal() {
                 if (!this.productForModal) return;

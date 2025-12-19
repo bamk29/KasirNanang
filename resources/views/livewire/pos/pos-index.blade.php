@@ -1029,6 +1029,13 @@
                     window.Livewire.dispatch('show-alert', { type: 'error', message: 'Stok produk habis.' });
                     return;
                 }
+                
+                // CRITICAL FIX: Blur current element (Search Input / Button) to release focus.
+                // This solves the issue on iOS/Tablet where focus stays on the list, preventing the Modal Input from focusing.
+                if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                }
+
                 // Dispatch event to Cart component
                 console.log('Dispatching trigger-quantity-modal for:', product.name);
                 window.dispatchEvent(new CustomEvent('trigger-quantity-modal', { 
