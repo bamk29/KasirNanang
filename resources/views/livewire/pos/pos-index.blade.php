@@ -29,6 +29,10 @@
         <!-- Top Bar -->
         <div class="flex-shrink-0 bg-white/80 backdrop-blur-md p-3 space-y-3 z-10 lg:shadow sticky top-0">
             <div class="flex items-center gap-2">
+                <!-- Home Button -->
+                <a href="{{ route('dashboard') }}" wire:navigate class="p-2 rounded-lg bg-gray-100 hover:bg-blue-100 text-gray-600 hover:text-blue-600 transition-colors" title="Ke Dashboard Utaman">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                </a>
                 <div class="relative flex-1">
                     <input x-ref="searchInput" x-model.debounce.300ms="searchQuery" @keydown.enter="if(!isScanning) fetchProducts()" @keyup="debugTyping($event)" type="text"
                         :readonly="isScannerMode"
@@ -80,8 +84,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                     </svg>
                 </button>
-                <button @click="$store.ui.isBottomNavVisible = !$store.ui.isBottomNavVisible" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200">
-                    <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                <button @click="showOpsModal = true" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600" title="Menu Operasional (F10)">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
             </div>
 
@@ -130,67 +134,84 @@
         </div>
 
         <!-- Products Section -->
-        <div class="flex-1 flex flex-col overflow-y-auto p-2 sm:p-4 relative">
-            <!-- Loading Overlay -->
-            <div x-show="isLoading"
-                 x-transition:enter="transition-opacity ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition-opacity ease-in duration-300"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center z-10 rounded-lg" x-cloak>
-                <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-            </div>
+        <!-- Products Section -->
+        <div class="flex-1 flex flex-col relative overflow-hidden">
+            <!-- Inner Scrolling Container -->
+            <div class="absolute inset-0 overflow-y-auto p-2 sm:p-4" @scroll="showScrollToTop = $el.scrollTop > 100">
+                <!-- Loading Overlay -->
+                <div x-show="isLoading"
+                     x-transition:enter="transition-opacity ease-out duration-200"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition-opacity ease-in duration-300"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     class="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center z-10 rounded-lg" x-cloak>
+                    <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
 
-            <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 gap-2 auto-rows-fr">
-                <template x-for="(product, index) in products" :key="product.id">
-                    <div @click="openModal(product)"
-                        :id="'product-' + index"
-                        class="relative bg-white rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all duration-200 cursor-pointer border border-gray-300 overflow-hidden group"
-                        :class="{
-                            'ring-4 ring-blue-600 ring-offset-2': cartItemIds.includes(product.id),
-                            'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isAnyModalOpen && !showShortcutModal && !isCartModalOpen,
-                            'border-pink-500 border-2': product.is_recommended && index !== selectedIndex
-                        }">
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 gap-2 auto-rows-fr">
+                    <template x-for="(product, index) in products" :key="product.id">
+                        <div @click="openModal(product)"
+                            :id="'product-' + index"
+                            class="relative bg-white rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all duration-200 cursor-pointer border border-gray-300 overflow-hidden group"
+                            :class="{
+                                'ring-4 ring-blue-600 ring-offset-2': cartItemIds.includes(product.id),
+                                'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isAnyModalOpen && !showShortcutModal && !isCartModalOpen,
+                                'border-pink-500 border-2': product.is_recommended && index !== selectedIndex
+                            }">
 
-                        <!-- Pink Badge for Recommended Items (Moved to Bottom Right) -->
-                        <div x-show="product.is_recommended" class="absolute bottom-0 right-0 z-10 bg-pink-500 text-white text-[10px] font-bold px-2 py-1 rounded-tl-lg shadow-sm">
-                            FAVORIT
-                        </div>
-
-                        <button @click.stop="quickAddToCart(product)" x-show="!cartItemIds.includes(product.id)" class="absolute top-1 right-1 z-10 w-8 h-8 bg-white/90 backdrop-blur-sm text-emerald-600 rounded-full hover:bg-emerald-500 hover:text-white active:scale-90 transition-all flex items-center justify-center shadow-lg border border-emerald-100 group-hover:scale-110">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
-                        </button>
-
-                        <div class="p-1.5 flex flex-col h-full">
-                            <div class="mb-0.5 flex-grow pr-6">
-                                <h3 class="text-sm font-bold text-gray-800 leading-none line-clamp-2" x-text="product.name"></h3>
-                                <div class="text-[10px] text-gray-500 mt-0.5" x-text="product.code"></div>
+                            <!-- Pink Badge for Recommended Items (Moved to Bottom Right) -->
+                            <div x-show="product.is_recommended" class="absolute bottom-0 right-0 z-10 bg-pink-500 text-white text-[10px] font-bold px-2 py-1 rounded-tl-lg shadow-sm">
+                                FAVORIT
                             </div>
-                            <div class="mt-auto pt-0.5 border-t border-gray-100">
-                                <div class="text-base font-extrabold text-slate-800 leading-tight" x-text="formatCurrency(product.retail_price)"></div>
-                                <div class="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold rounded-full mt-0.5"
-                                    :class="{
-                                        'bg-emerald-100 text-emerald-700': product.stock > 5,
-                                        'bg-amber-100 text-amber-700': product.stock > 0 && product.stock <= 5,
-                                        'bg-rose-100 text-rose-700': product.stock <= 0
-                                    }">
-                                    <span x-text="product.stock > 0 ? 'Stok: ' + product.stock : 'Habis'"></span>
+
+                            <button @click.stop="quickAddToCart(product)" x-show="!cartItemIds.includes(product.id)" class="absolute top-1 right-1 z-10 w-8 h-8 bg-white/90 backdrop-blur-sm text-emerald-600 rounded-full hover:bg-emerald-500 hover:text-white active:scale-90 transition-all flex items-center justify-center shadow-lg border border-emerald-100 group-hover:scale-110">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                            </button>
+
+                            <div class="p-1.5 flex flex-col h-full">
+                                <div class="mb-0.5 flex-grow pr-6">
+                                    <h3 class="text-sm font-bold text-gray-800 leading-none line-clamp-2" x-text="product.name"></h3>
+                                    <div class="text-[10px] text-gray-500 mt-0.5" x-text="product.code"></div>
+                                </div>
+                                <div class="mt-auto pt-0.5 border-t border-gray-100">
+                                    <div class="text-base font-extrabold text-slate-800 leading-tight" x-text="formatCurrency(product.retail_price)"></div>
+                                    <div class="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold rounded-full mt-0.5"
+                                        :class="{
+                                            'bg-emerald-100 text-emerald-700': product.stock > 5,
+                                            'bg-amber-100 text-amber-700': product.stock > 0 && product.stock <= 5,
+                                            'bg-rose-100 text-rose-700': product.stock <= 0
+                                        }">
+                                        <span x-text="product.stock > 0 ? 'Stok: ' + product.stock : 'Habis'"></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                    </template>
+                </div>
+                <template x-if="!isLoading && products.length === 0">
+                    <div class="text-center py-12 flex-1 flex items-center justify-center">
+                        <p class="text-gray-500">Produk tidak ditemukan.</p>
                     </div>
                 </template>
             </div>
-            <template x-if="!isLoading && products.length === 0">
-                <div class="text-center py-12 flex-1 flex items-center justify-center">
-                    <p class="text-gray-500">Produk tidak ditemukan.</p>
-                </div>
-            </template>
+
+            <!-- Scroll to Top Button (Outside Scroll Container) -->
+            <button x-show="showScrollToTop" x-cloak
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 translate-y-4"
+                    @click="$el.previousElementSibling.scrollTo({top: 0, behavior: 'smooth'})"
+                    class="absolute bottom-32 right-6 lg:bottom-20 lg:right-8 z-30 p-3 bg-slate-800 text-white rounded-full shadow-lg hover:bg-slate-700 active:scale-95 transition-all opacity-90 hover:opacity-100">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+            </button>
         </div>
     </div>
 
@@ -370,9 +391,8 @@
                     Mengerti
                 </button>
             </div>
+            </div>
         </div>
-    </div>
-</div>
 
 
 
@@ -392,6 +412,7 @@
             scanningTimeout: null,
             scanQueue: [], // Queue for barcode scans
             isProcessingScan: false, // Flag to track processing status
+            showScrollToTop: false, // Scroll helper visibility
 
             // Product Search State
             products: [],
@@ -424,6 +445,7 @@
 
             // Shortcut Modal
             showShortcutModal: false,
+            showOpsModal: false, // New Operations Panel
             isSearchFocusedByShortcut: false,
 
             // Keyboard State
@@ -711,8 +733,18 @@
                          this.handleEscape();
                          return;
                      }
-                     // Allow navigation in modals if needed, but block global POS shortcuts
                      return;
+                }
+
+                // Ops Modal Speed Dial (Only when Ops Modal is Open) - Handled in logic below or separate check?
+                // Actually handleEscape handles closing. We need to catch 1-4 if Ops Modal is open.
+                if (this.showOpsModal) {
+                    if (e.key === '1' || e.key === 'h' || e.key === 'H') window.location.href = "{{ route('dashboard') }}";
+                    if (e.key === '2' || e.key === 'r' || e.key === 'R') window.location.href = "{{ route('reports.transaction-history') }}";
+                    if (e.key === '3' || e.key === 't' || e.key === 'T') window.location.href = "{{ route('transactions.pending') }}";
+                    if (e.key === '4' || e.key === 's' || e.key === 'S') window.location.href = "{{ route('cash-drawer.management') }}";
+                    if (e.key === 'Escape') this.showOpsModal = false;
+                    return; 
                 }
                 
                 // === GLOBAL SHORTCUTS ===
@@ -722,6 +754,7 @@
                 if (e.key === 'F7') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:reduction')); return; }
                 if (e.key === 'F8') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:quantity')); return; }
                 if (e.key === 'F9') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:customer')); return; }
+                if (e.key === 'F10') { e.preventDefault(); this.showOpsModal = true; return; }
                 if (e.key === 'Escape') { this.handleEscape(); return; }
                 
                 // !!! CRITICAL: Ignore other shortcuts if customer modal is open (prevent leak)
@@ -1074,5 +1107,63 @@
         }
     }
 </script>
+
+<!-- Operations Panel Modal (Teleported) -->
+<template x-teleport="body">
+    <div x-show="showOpsModal" x-cloak 
+         class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+         x-transition:enter="ease-out duration-200"
+         x-transition:enter-start="opacity-0 scale-95"
+         x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="ease-in duration-150"
+         x-transition:leave-start="opacity-100 scale-100"
+         x-transition:leave-end="opacity-0 scale-95">
+        <div @click.away="showOpsModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-100">
+            <div class="p-6 bg-gradient-to-r from-gray-50 to-white border-b flex justify-between items-center">
+                <div>
+                    <h3 class="text-xl font-black text-gray-800 tracking-tight">Menu Operasional</h3>
+                    <p class="text-sm text-gray-500 font-medium">Pilih menu atau tekan angka shortcut</p>
+                </div>
+                <button @click="showOpsModal = false" class="p-2 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 grid grid-cols-2 gap-4">
+                <!-- 1. Dashboard -->
+                <a href="{{ route('dashboard') }}" wire:navigate class="group relative flex flex-col items-center justify-center p-6 bg-blue-50 hover:bg-blue-600 rounded-2xl border border-blue-100 transition-all duration-200 hover:shadow-xl hover:shadow-blue-500/20 hover:-translate-y-1">
+                    <div class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white text-blue-600 font-bold flex items-center justify-center shadow-sm text-sm group-hover:bg-white/20 group-hover:text-white">1</div>
+                    <svg class="w-10 h-10 text-blue-600 group-hover:text-white mb-3 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span class="font-bold text-gray-700 group-hover:text-white text-lg">Dashboard</span>
+                    <span class="text-xs text-gray-400 group-hover:text-blue-100 mt-1">Halaman Utama</span>
+                </a>
+
+                <!-- 2. Riwayat Transaksi -->
+                <a href="{{ route('reports.transaction-history') }}" wire:navigate class="group relative flex flex-col items-center justify-center p-6 bg-purple-50 hover:bg-purple-600 rounded-2xl border border-purple-100 transition-all duration-200 hover:shadow-xl hover:shadow-purple-500/20 hover:-translate-y-1">
+                    <div class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white text-purple-600 font-bold flex items-center justify-center shadow-sm text-sm group-hover:bg-white/20 group-hover:text-white">2</div>
+                    <svg class="w-10 h-10 text-purple-600 group-hover:text-white mb-3 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="font-bold text-gray-700 group-hover:text-white text-lg">Riwayat</span>
+                    <span class="text-xs text-gray-400 group-hover:text-purple-100 mt-1">Cetak Ulang Struk</span>
+                </a>
+
+                <!-- 3. Ambil Tunda -->
+                <a href="{{ route('transactions.pending') }}" wire:navigate class="group relative flex flex-col items-center justify-center p-6 bg-amber-50 hover:bg-amber-500 rounded-2xl border border-amber-100 transition-all duration-200 hover:shadow-xl hover:shadow-amber-500/20 hover:-translate-y-1">
+                    <div class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white text-amber-600 font-bold flex items-center justify-center shadow-sm text-sm group-hover:bg-white/20 group-hover:text-white">3</div>
+                    <svg class="w-10 h-10 text-amber-600 group-hover:text-white mb-3 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="font-bold text-gray-700 group-hover:text-white text-lg">Ambil Tunda</span>
+                    <span class="text-xs text-gray-400 group-hover:text-amber-100 mt-1">Recall Pending</span>
+                </a>
+
+                <!-- 4. Laci Kasir -->
+                <a href="{{ route('cash-drawer.management') }}" wire:navigate class="group relative flex flex-col items-center justify-center p-6 bg-emerald-50 hover:bg-emerald-600 rounded-2xl border border-emerald-100 transition-all duration-200 hover:shadow-xl hover:shadow-emerald-500/20 hover:-translate-y-1">
+                    <div class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white text-emerald-600 font-bold flex items-center justify-center shadow-sm text-sm group-hover:bg-white/20 group-hover:text-white">4</div>
+                    <svg class="w-10 h-10 text-emerald-600 group-hover:text-white mb-3 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <span class="font-bold text-gray-700 group-hover:text-white text-lg">Laci Kasir</span>
+                    <span class="text-xs text-gray-400 group-hover:text-emerald-100 mt-1">Masuk/Keluar Uang</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</template>
 </div>
 
