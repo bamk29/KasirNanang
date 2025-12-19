@@ -5,11 +5,12 @@
     x-on:cart:reset.window="resetCart()" x-on:customer-selected-in-modal.window="showCustomerWarningModal = false"
     x-on:customer-skip-pay.window="skipToPay()" x-on:customer-skip-hold.window="skipToHold()"
     @shortcut:pay.window="initiatePayment()" @shortcut:hold.window="initiateHold()"
-    @shortcut:reduction.window="toggleManualReduction()" @shortcut:quantity.window="focusLastItemQuantity()"
+    @shortcut:quantity.window="openModalForLastItem()"
     @shortcut:customer.window="focusCustomerSearch()"
     @share-bill.window="shareBill()"
-    @shortcut:quantity-inc.window="incrementLastItem()"
-    @shortcut:quantity-dec.window="decrementLastItem()"
+    @shortcut:quantity-inc.window="isQuantityModalOpen ? incrementModalQty() : incrementLastItem()"
+    @shortcut:quantity-dec.window="isQuantityModalOpen ? decrementModalQty() : decrementLastItem()"
+    @keydown.ctrl.delete.window="resetCart()"
     @keydown.f1.window="handleF1($event)"
     @keydown.escape.window="handleEscape()" class="flex flex-col h-full bg-white">
     <!-- Tombol Eceran/Grosir & Pelanggan -->
@@ -58,7 +59,7 @@
     </div>
 
     <!-- Daftar Item Keranjang (Scrolling) -->
-    <div class="flex-1 overflow-y-auto min-h-0">
+    <div class="overflow-y-auto min-h-[62vh] shrink">
         <template x-if="items.length === 0">
             <div class="flex items-center justify-center h-full">
                 <p class="text-gray-500">Keranjang belanja kosong</p>
@@ -81,10 +82,10 @@
                         </button>
                         <div class="relative w-auto mx-1">
 
-                            <input type="text" inputmode="decimal" x-model="item.quantity"
+                            <input type="text" readonly :value="item.quantity"
                                 :id="'qty-input-' + item.id"
-                                @input="validateAndRecalculate(item.id)"
-                                class="quantity-input w-16 h-9 text-center bg-transparent text-base font-semibold text-gray-800 focus:outline-none focus:ring-0">
+                                @click="window.dispatchEvent(new CustomEvent('trigger-quantity-modal', { detail: { product: item, mode: 'edit' } }))"
+                                class="quantity-input w-16 h-9 text-center bg-transparent text-base font-semibold text-gray-800 focus:outline-none focus:ring-0 cursor-pointer hover:text-blue-600 hover:bg-blue-50 rounded">
                         </div>
                         <button @click="increment(item.id)"
                             class="w-9 h-9 flex items-center justify-center mx-1 bg-gray-200 text-gray-700 rounded-full hover:bg-gray-300 active:scale-95 transition-all duration-150 focus:outline-none">
@@ -153,10 +154,13 @@
                 </svg>
                 <span>Bayar</span>
                 <kbd
-                    class="ml-2 px-2 py-0.5 text-xs font-semibold text-blue-800 bg-blue-200 border border-blue-300 rounded">F2</kbd>
+                    class="ml-2 px-2 py-0.5 text-xs font-semibold text-blue-100 bg-blue-500 border border-blue-400 rounded">F2</kbd>
             </button>
         </div>
     </div>
+    
+    <!-- Spacer to push footer up when few items, but allow it to stick to bottom when full -->
+    <div class="flex-1 bg-white min-h-0"></div>
 
     <!-- Modals -->
     <!-- Modal Pilih Pelanggan -->
@@ -463,6 +467,51 @@
         </div>
     </div>
 
+    <!-- NEW Quantity Modal -->
+    <template x-teleport="body">
+        <div x-show="isQuantityModalOpen" x-cloak 
+            class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4">
+            <div @click.away="closeQuantityModal()" class="bg-white rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-md mx-auto">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-lg font-bold text-gray-900 pr-4" x-text="productForModal ? productForModal.name : ''"></h3>
+                    <button @click="closeQuantityModal()" class="-mt-2 -mr-2 p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Customer Badge in Quantity Modal (Optional, if needed) -->
+                <template x-if="customer">
+                     <div class="mb-4 flex items-center justify-center bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                         <span class="text-xs font-bold text-blue-600 mr-2">Pelanggan:</span>
+                         <span class="text-sm font-bold text-blue-800" x-text="customer.name"></span>
+                     </div>
+                </template>
+
+                <div class="mb-8 text-center">
+                    <label class="block text-sm font-bold text-gray-500 uppercase tracking-wide mb-4">Atur Jumlah</label>
+                    <div class="flex items-center justify-center gap-6">
+                        <button type="button" @click="decrementModalQty()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-slate-100 text-slate-600 rounded-2xl border-2 border-slate-300 hover:bg-slate-200 hover:border-slate-400 active:scale-90 transition-all duration-200 focus:outline-none shadow-sm">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
+                        </button>
+                        <input type="number" step="1" x-ref="quantityModalInput" x-model="quantityModalValue" @input.debounce.300ms="validateQuantityModal()" @keydown.enter.prevent.stop="saveQuantityModal()" class="block w-56 text-center text-4xl font-black border-2 border-slate-300 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-slate-800 p-2 bg-white shadow-inner" placeholder="1">
+                        <button type="button" @click="incrementModalQty()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-blue-600 text-white rounded-2xl border-2 border-blue-700 hover:bg-blue-700 active:scale-90 transition-all duration-200 focus:outline-none shadow-lg shadow-blue-500/30">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
+                        </button>
+                    </div>
+                    <p class="text-sm font-medium text-slate-400 mt-4" x-text="productForModal ? 'Stok tersedia: ' + productForModal.stock : ''"></p>
+                    <p x-show="!isQuantityModalValid" class="text-sm font-bold text-rose-500 mt-2 animate-bounce" x-text="quantityErrorMessage"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mt-8">
+                    <button type="button" @click="closeQuantityModal()" class="w-full px-4 py-4 text-base font-bold text-slate-600 bg-slate-100 rounded-xl border-2 border-slate-300 hover:bg-slate-200 hover:border-slate-400 focus:outline-none transition-all">Batal</button>
+                    <button type="button" @click="saveQuantityModal()" :disabled="!isQuantityModalValid" class="w-full inline-flex justify-center px-4 py-4 text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl border-2 border-blue-700 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-[1.02] focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                        <span>Simpan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
     <!-- Modal Konfirmasi Kekurangan Bayar -->
     <div x-show="showUnderpaymentConfirmation" x-cloak
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4"
@@ -707,6 +756,14 @@
             discountForNanang: false, // Checkbox for Nanang Store discount
             isProcessingHold: false, // Prevent double-save for hold transaction
             lastHoldTime: 0, // Timestamp guard for double-submit protection
+            
+            // Quantity Modal State (Replaced from POS Index)
+            isQuantityModalOpen: false,
+            productForModal: null,
+            quantityModalValue: 1,
+            isQuantityModalValid: true,
+            quantityErrorMessage: '',
+            quantityModalMode: 'add', // 'add' or 'edit'
 
             init() {
                 this.$watch('final_total', () => this.calculateChange());
@@ -767,10 +824,52 @@
                 });
 
                 // Watch other modals for global state dispatch
+                
+                // Watch other modals for global state dispatch
                 this.$watch('showPaymentModal', () => this.dispatchModalState());
                 this.$watch('showHoldConfirmation', () => this.dispatchModalState());
                 this.$watch('showUnderpaymentConfirmation', () => this.dispatchModalState());
                 this.$watch('showCustomerCreateModal', () => this.dispatchModalState());
+                this.$watch('isQuantityModalOpen', () => this.dispatchModalState());
+                
+                // NOTE: 'trigger-quantity-modal' listener is retained here for complex logic (accessing `self` context),
+                // but we might want to refactor it to x-on later if issues persist.
+                // For now, duplicate firing of trigger-modal isn't as destructive as double increment.
+                
+                const self = this;
+                window.addEventListener('trigger-quantity-modal', (e) => {
+                    console.log('Cart received trigger-quantity-modal:', e.detail);
+                   
+                    const product = e.detail.product;
+                    const mode = e.detail.mode || 'add';
+                    const quick = e.detail.quick || false;
+                    
+                    if(quick) {
+                         self.addToCart(product, 1);
+                         return;
+                    }
+                    
+                    self.productForModal = product;
+                    self.quantityModalMode = mode;
+                    self.quantityModalValue = 1; // Default
+                    
+                    if (mode === 'edit') {
+                        // Find item quantity
+                        const existing = self.items.find(i => i.id === product.id);
+                        if (existing) self.quantityModalValue = existing.quantity;
+                    }
+                    
+                    self.isQuantityModalValid = true;
+                    self.quantityErrorMessage = '';
+                    self.isQuantityModalOpen = true;
+                    
+                    self.$nextTick(() => {
+                        if (self.$refs.quantityModalInput) {
+                            self.$refs.quantityModalInput.focus();
+                            self.$refs.quantityModalInput.select();
+                        }
+                    });
+                });
             },
 
             dispatchModalState() {
@@ -882,6 +981,7 @@
                     }
                 }
                 this.recalculate();
+                window.dispatchEvent(new CustomEvent('play-sound', { detail: { type: 'success' } }));
             },
 
             increment(id) {
@@ -1269,6 +1369,68 @@
                     window.Livewire.dispatch('show-alert', { type: 'error', message: 'Gagal menyalin teks.' });
                 }
                 document.body.removeChild(textArea);
+            },
+            
+            // Quantity Modal Helpers
+            closeQuantityModal() {
+                 this.isQuantityModalOpen = false;
+                 this.productForModal = null;
+            },
+            validateQuantityModal() {
+                if (!this.productForModal) return;
+                let qty = parseFloat(this.quantityModalValue);
+                if (isNaN(qty) || qty <= 0) {
+                    this.isQuantityModalValid = false;
+                    this.quantityErrorMessage = 'Wajib > 0';
+                    return;
+                }
+                if (qty > this.productForModal.stock) {
+                     this.isQuantityModalValid = false;
+                     this.quantityErrorMessage = 'Stok kurang';
+                     return;
+                }
+                this.isQuantityModalValid = true;
+                this.quantityErrorMessage = '';
+            },
+            incrementModalQty() {
+                this.quantityModalValue = parseFloat(this.quantityModalValue) + 1;
+                this.validateQuantityModal();
+            },
+            decrementModalQty() {
+                 if(this.quantityModalValue > 1) {
+                    this.quantityModalValue = parseFloat(this.quantityModalValue) - 1;
+                    this.validateQuantityModal();
+                 }
+            },
+            openModalForLastItem() {
+                if (this.items.length > 0) {
+                    const lastItem = this.items[this.items.length - 1];
+                    window.dispatchEvent(new CustomEvent('trigger-quantity-modal', { 
+                        detail: { product: lastItem, mode: 'edit' } 
+                    }));
+                }
+            },
+            saveQuantityModal() {
+                this.validateQuantityModal();
+                if (!this.isQuantityModalValid) return;
+                
+                if (this.productForModal) {
+                    if (this.quantityModalMode === 'add') {
+                         this.addToCart(this.productForModal, this.quantityModalValue);
+                    } else if (this.quantityModalMode === 'edit') {
+                         // Edit logic (update item directly)
+                         // We can iterate items and update
+                         const item = this.items.find(i => i.id === this.productForModal.id);
+                         if(item) {
+                             item.quantity = this.quantityModalValue;
+                             this.validateAndRecalculate(item.id);
+                         } else {
+                             // Should not happen, but treat as add
+                             this.addToCart(this.productForModal, this.quantityModalValue);
+                         }
+                    }
+                    this.closeQuantityModal();
+                }
             }
         }
     }

@@ -6,6 +6,7 @@
      @pending-transaction-loaded.window="if (!isDesktop) isCartVisible = true"
      @customer:selected.window="setCustomer($event.detail.customer)"
      @customer:cleared.window="clearCustomer()"
+     @play-sound.window="playSound($event.detail.type)"
      @keydown.window="handleGlobalKeydown($event)"
      class="h-screen flex flex-col md:flex-row bg-gray-50 overflow-hidden">
      
@@ -152,7 +153,7 @@
                         class="relative bg-white rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all duration-200 cursor-pointer border border-gray-300 overflow-hidden group"
                         :class="{
                             'ring-4 ring-blue-600 ring-offset-2': cartItemIds.includes(product.id),
-                            'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isModalOpen && !showShortcutModal && !isCartModalOpen,
+                            'ring-4 ring-orange-500 ring-offset-2 shadow-orange-500/50': index === selectedIndex && !isAnyModalOpen && !showShortcutModal && !isCartModalOpen,
                             'border-pink-500 border-2': product.is_recommended && index !== selectedIndex
                         }">
 
@@ -264,62 +265,7 @@
         <p x-text="message"></p>
     </div>
 
-    <!-- Quantity Modal -->
-    <div x-show="isModalOpen" x-cloak 
-        class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4">
-        <div @click.away="closeModal()" class="bg-white rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-sm mx-auto">
-            <div class="flex justify-between items-start mb-4">
-                <h3 class="text-lg font-bold text-gray-900 pr-4" x-text="productForModal ? productForModal.name : ''"></h3>
-                <button @click="closeModal()" class="-mt-2 -mr-2 p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
 
-            <template x-if="customer">
-                <div class="mb-4">
-                    <div class="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-md px-2 py-1">
-                        <div class="flex items-center min-w-0">
-                            <span class="text-xs text-blue-600 mr-2 flex-shrink-0">Pelanggan:</span>
-                            <p class="font-semibold text-sm text-blue-800 truncate" x-text="customer.name"></p>
-                        </div>
-                        <div class="flex items-center">
-                            <button x-show="customer.debt > 0" @click="shareDebt()" class="p-1 text-green-600 hover:text-green-800 rounded-full hover:bg-green-100 mr-1" title="Share Tagihan WA">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-8.683-2.031-9.672-.272-.989-.471-1.135-.644-1.135-.174 0-.371-.006-.57-.006-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg>
-                            </button>
-                            <button @click="clearCustomer()" class="p-1 text-red-500 hover:text-red-700 rounded-full hover:bg-red-100 flex-shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </template>
-
-            <div class="mb-8 text-center">
-                <label for="quantity" class="block text-sm font-bold text-gray-500 uppercase tracking-wide mb-4">Atur Jumlah</label>
-                <div class="flex items-center justify-center gap-6">
-                    <button type="button" @click="decrement()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-slate-100 text-slate-600 rounded-2xl border-2 border-slate-300 hover:bg-slate-200 hover:border-slate-400 active:scale-90 transition-all duration-200 focus:outline-none shadow-sm">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
-                    </button>
-                    <input type="number" step="1" id="quantity" name="quantity" x-ref="quantityInput" x-model="quantity" @input.debounce.300ms="validate()" @keydown.enter.prevent.stop="if(isQuantityValid) addToCartFromModal()" class="block w-32 text-center text-4xl font-black border-2 border-slate-300 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-slate-800 p-2 bg-white shadow-inner" placeholder="1">
-                    <button type="button" @click="increment()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-blue-600 text-white rounded-2xl border-2 border-blue-700 hover:bg-blue-700 active:scale-90 transition-all duration-200 focus:outline-none shadow-lg shadow-blue-500/30">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
-                    </button>
-                </div>
-                <p class="text-sm font-medium text-slate-400 mt-4" x-text="productForModal ? 'Stok tersedia: ' + productForModal.stock : ''"></p>
-                <p x-show="!isQuantityValid" class="text-sm font-bold text-rose-500 mt-2 animate-bounce" x-text="errorMessage"></p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 mt-8">
-                <button type="button" @click="closeModal()" class="w-full px-4 py-4 text-base font-bold text-slate-600 bg-slate-100 rounded-xl border-2 border-slate-300 hover:bg-slate-200 hover:border-slate-400 focus:outline-none transition-all">Batal</button>
-                <button type="button" @click="addToCartFromModal()" :disabled="!isQuantityValid" class="w-full inline-flex justify-center px-4 py-4 text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl border-2 border-blue-700 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-[1.02] focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
-                    <span>Simpan</span>
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Shortcut Help Modal -->
     <div x-show="showShortcutModal" x-cloak 
@@ -432,6 +378,7 @@
 
 <script>
     function posManager() {
+        // Manager initialized
         return {
             // UI State
             // Updated breakpoint to 1024px (lg) to match CSS 'hidden lg:flex'
@@ -468,14 +415,12 @@
             cartTotal: 0,
 
             // Quantity Modal State
-            isModalOpen: false,
+            // Refactored to Cart Component
+            // We now track general modal state via events
+            isAnyModalOpen: false,
+            
+            // Cart Modal (Mobile)
             isCartModalOpen: false,
-            productForModal: null,
-            quantity: 1,
-            isQuantityValid: true,
-            isQuantityValid: true,
-            isQuantityValid: true,
-            errorMessage: '',
 
             // Shortcut Modal
             showShortcutModal: false,
@@ -511,13 +456,17 @@
                     
                     // Only change visibility if mode changes
                     if (this.isDesktop && !wasDesktop) {
-                        this.isCartVisible = true;
+                         // Default behavior for desktop
                     } else if (!this.isDesktop && wasDesktop) {
                         this.isCartVisible = false;
                     }
-                    // If staying in mobile mode (e.g. keyboard open/close), do not change isCartVisible
                 };
                 window.addEventListener('resize', handleResize);
+                
+                // Listener for Modal State from Cart (to pause shortcuts)
+                window.addEventListener('modal-state-change', (e) => {
+                    this.isAnyModalOpen = e.detail.isOpen;
+                });
 
                 // Check URL on init to auto-open cart for resume/correction on mobile
                 const urlParams = new URLSearchParams(window.location.search);
@@ -754,22 +703,19 @@
 
             // Keyboard Listeners (Refactored to Alpine Method)
             handleGlobalKeydown(e) {
-                // === MODAL-SPECIFIC KEYS (when quantity modal open) ===
-                if (this.isModalOpen) {
-                    if (['+', '=', 'ArrowUp'].includes(e.key)) {
-                        e.preventDefault();
-                        this.increment();
-                        return;
-                    }
-                    if (['-', '_', 'ArrowDown'].includes(e.key)) {
-                        e.preventDefault();
-                        this.decrement();
-                        return;
-                    }
-                    // Other keys pass through to default modal handling
+                // Ignore if modal/cart open (except Escape)
+                // We use isAnyModalOpen from the event listener
+                if (this.isAnyModalOpen || this.showShortcutModal || this.isCartModalOpen || (!this.isDesktop && this.isCartVisible)) {
+                     // Allow Escape to close things
+                     if (e.key === 'Escape') {
+                         this.handleEscape();
+                         return;
+                     }
+                     // Allow navigation in modals if needed, but block global POS shortcuts
+                     return;
                 }
                 
-                // === GLOBAL SHORTCUTS (work everywhere except when blocked) ===
+                // === GLOBAL SHORTCUTS ===
                 if (e.key === 'F2') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:pay')); return; }
                 if (e.key === 'F3') { e.preventDefault(); this.isScannerMode = !this.isScannerMode; return; }
                 if (e.key === 'F4') { e.preventDefault(); this.prepareForModal(); window.dispatchEvent(new CustomEvent('shortcut:hold')); return; }
@@ -788,8 +734,8 @@
                 const targetIsSearch = e.target === this.$refs.searchInput;
 
                 // New Shortcuts
-                if ((e.key === '+' || e.key === '=') && !targetIsInput) { e.preventDefault(); window.dispatchEvent(new CustomEvent('shortcut:quantity-inc')); return; }
-                if ((e.key === '-' || e.key === '_') && !targetIsInput) { e.preventDefault(); window.dispatchEvent(new CustomEvent('shortcut:quantity-dec')); return; }
+                if (e.key === '+' || e.key === '=') { e.preventDefault(); window.dispatchEvent(new CustomEvent('shortcut:quantity-inc')); return; }
+                if (e.key === '-' || e.key === '_') { e.preventDefault(); window.dispatchEvent(new CustomEvent('shortcut:quantity-dec')); return; }
                 if (e.key === '/' && !targetIsInput) { e.preventDefault(); this.resetSearchAndFocus(); return; }
                 
                 // Delete: Clear search if not input OR if input is search box
@@ -801,8 +747,9 @@
                 
                 if (e.key === '?' && !targetIsInput) { e.preventDefault(); this.showShortcutModal = !this.showShortcutModal; return; }
 
-                // Ignore if modal/cart open (except Escape)
-                if (this.isModalOpen || this.showShortcutModal || this.isCartModalOpen || (!this.isDesktop && this.isCartVisible)) return;
+                // Ignore if modal/cart open (CHECK MOVED TO TOP OF FUNCTION)
+                // if (this.isAnyModalOpen ... ) return; 
+
 
                 // Double space shortcut
                 if (e.key === ' ' && !targetIsInput) {
@@ -1043,79 +990,23 @@
                 });
             },
 
-            // Quantity Modal Methods
+            // Quantity Modal Methods - REFACTORED TO CART
             openModal(product) {
                 if (product.stock <= 0) {
                     window.Livewire.dispatch('show-alert', { type: 'error', message: 'Stok produk habis.' });
                     return;
                 }
-                this.productForModal = product;
-                this.quantity = 1;
-                this.isQuantityValid = true;
-                this.errorMessage = '';
-                this.isModalOpen = true;
-                this.$nextTick(() => {
-                    this.$refs.quantityInput.focus();
-                    this.$refs.quantityInput.select();
-                });
+                // Dispatch event to Cart component
+                console.log('Dispatching trigger-quantity-modal for:', product.name);
+                window.dispatchEvent(new CustomEvent('trigger-quantity-modal', { 
+                    detail: { product: product, mode: 'add' },
+                    bubbles: true,
+                    composed: true
+                }));
             },
+            
             closeModal() {
-                document.activeElement.blur();
-                this.isModalOpen = false;
-                this.productForModal = null;
-                this.selectedIndex = -1; // Exit navigation mode
-
-                if (this.isDesktop) {
-                    this.$nextTick(() => this.$refs.searchInput.focus());
-                }
-            },
-            increment() {
-                let currentQuantity = parseFloat(this.quantity) || 0;
-                let newQuantity = currentQuantity + 1;
-                // Round to 2 decimal places to avoid floating point issues
-                this.quantity = Math.round((newQuantity + Number.EPSILON) * 100) / 100;
-                this.validate();
-            },
-            decrement() {
-                let currentQuantity = parseFloat(this.quantity) || 0;
-                let newQuantity = currentQuantity - 1;
-                if (newQuantity < 1) { // Changed from 0.01 to 1
-                    this.quantity = 0;
-                } else {
-                    // Round to 2 decimal places
-                    this.quantity = Math.round((newQuantity + Number.EPSILON) * 100) / 100;
-                }
-                this.validate();
-            },
-            validate() {
-                if (!this.productForModal) {
-                    this.isQuantityValid = false;
-                    return;
-                }
-                let qty = parseFloat(this.quantity);
-                if (isNaN(qty) || qty <= 0) {
-                    this.isQuantityValid = false;
-                    this.errorMessage = 'Kuantitas harus lebih dari 0.';
-                    return;
-                }
-                if (qty > this.productForModal.stock) {
-                    this.isQuantityValid = false;
-                    this.errorMessage = 'Kuantitas melebihi stok yang tersedia.';
-                    return;
-                }
-                this.isQuantityValid = true;
-                this.errorMessage = '';
-            },
-            addToCartFromModal() {
-                this.validate();
-                if (!this.isQuantityValid) return;
-
-                this.playSound('success');
-                this.$dispatch('add-to-cart', {
-                    product: this.productForModal,
-                    quantity: this.quantity
-                });
-                this.closeModal();
+               // No-op (Legacy)
             },
 
             // Helper

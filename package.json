@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "googleapis": "^166.0.0",
+        "html5-qrcode": "^2.3.8",
         "sweetalert2": "^11.26.2"
     }
 }
