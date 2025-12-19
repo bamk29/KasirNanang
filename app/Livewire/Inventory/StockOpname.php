@@ -13,7 +13,7 @@ class StockOpname extends Component
 {
     public $categoryFilter = 'all';
     public $searchTerm = '';
-    public $periodType = 'today';
+    public $periodType = 'today'; // Default to today
     public $startDate;
     public $endDate;
     
@@ -22,6 +22,9 @@ class StockOpname extends Component
     
     // Array to store selected products for batch save
     public $selectedProducts = [];
+
+    // New stock filter
+    public $stockFilter = 'all'; // all, low_stock
     
     public function mount()
     {
@@ -59,8 +62,7 @@ class StockOpname extends Component
                 break;
         }
     }
-    
-    
+
     public function getProductsProperty()
     {
         $query = Product::query()
@@ -115,6 +117,13 @@ class StockOpname extends Component
                 'last_opname' => $lastOpnameDate,
             ];
         });
+
+        // Filter by stock level if requested
+        if ($this->stockFilter === 'low_stock') {
+            $mapped = $mapped->filter(function($product) {
+                return $product->stock_system > 0 && $product->stock_system < 10;
+            });
+        }
         
         // Sort by sold quantity descending (most sold first)
         return $mapped->sortByDesc('sold')->values();

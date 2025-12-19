@@ -165,74 +165,23 @@
                     </div>
                 @endif
 
-                <!-- Search with Autocomplete -->
-                <div class="{{ $periodType === 'custom' ? 'md:col-span-2 lg:col-span-4' : '' }}" 
-                     x-data="{
-                         search: @entangle('searchTerm'),
-                         products: [],
-                         isSearching: false,
-                         
-                         async searchProducts() {
-                             if (this.search.length < 2) {
-                                 this.products = [];
-                                 return;
-                             }
-                             
-                             this.isSearching = true;
-                             try {
-                                 const response = await fetch(`/api/products?q=${encodeURIComponent(this.search)}`, {
-                                     headers: {
-                                         'Accept': 'application/json',
-                                         'X-Requested-With': 'XMLHttpRequest'
-                                     }
-                                 });
-                                 
-                                 if (response.ok) {
-                                     this.products = await response.json();
-                                 }
-                             } catch (error) {
-                                 console.error('Search error:', error);
-                             } finally {
-                                 this.isSearching = false;
-                             }
-                         },
-                         
-                         selectProduct(product) {
-                             this.search = product.name;
-                             this.products = [];
-                             $wire.searchTerm = product.name;
-                         }
-                     }">
+                <!-- Stock Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Filter Stok</label>
+                    <select wire:model.live="stockFilter" class="w-full rounded-lg border-slate-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
+                        <option value="all">Semua (Paling Laris)</option>
+                        <option value="low_stock">Stok Menipis (1-10)</option>
+                    </select>
+                </div>
+
+                <!-- Search Input -->
+                <div class="{{ $periodType === 'custom' ? 'md:col-span-2 lg:col-span-4' : '' }}">
                     <label class="block text-sm font-medium text-slate-700 mb-1">Cari Produk</label>
                     <div class="relative">
                         <input type="text" 
-                            x-model="search"
-                            @input.debounce.300ms="searchProducts()"
-                            placeholder="Ketik minimal 2 karakter untuk mencari..." 
-                            class="w-full rounded-lg border-slate-300 focus:border-blue-500 focus:ring focus:ring-blue-200 pr-10">
-                        
-                        <!-- Loading spinner -->
-                        <div x-show="isSearching" class="absolute inset-y-0 right-0 flex items-center pr-3">
-                            <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        </div>
-                        
-                        <!-- Search Results Dropdown -->
-                        <div x-show="products.length > 0" x-cloak class="absolute z-50 mt-1 w-full bg-white rounded-xl shadow-xl border border-slate-200 max-h-60 overflow-y-auto">
-                            <template x-for="product in products" :key="product.id">
-                                <button type="button" 
-                                    @click="selectProduct(product)"
-                                    class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 group">
-                                    <div class="font-medium text-slate-800 group-hover:text-blue-600" x-text="product.name"></div>
-                                    <div class="text-xs text-slate-500">
-                                        Stok: <span class="font-bold" x-text="product.stock"></span>
-                                        <span x-show="product.code" class="ml-2 text-slate-400">| Kode: <span x-text="product.code"></span></span>
-                                    </div>
-                                </button>
-                            </template>
-                        </div>
+                            wire:model.live.debounce.300ms="searchTerm"
+                            placeholder="Cari berdasarkan nama atau kode..." 
+                            class="w-full rounded-lg border-slate-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
                     </div>
                 </div>
             </div>
