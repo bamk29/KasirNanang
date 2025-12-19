@@ -493,7 +493,12 @@
                         <button type="button" @click="decrementModalQty()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-slate-100 text-slate-600 rounded-2xl border-2 border-slate-300 hover:bg-slate-200 hover:border-slate-400 active:scale-90 transition-all duration-200 focus:outline-none shadow-sm">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
                         </button>
-                        <input type="number" step="1" x-ref="quantityModalInput" x-model="quantityModalValue" @input.debounce.300ms="validateQuantityModal()" @keydown.enter.prevent.stop="saveQuantityModal()" class="block w-56 text-center text-4xl font-black border-2 border-slate-300 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-slate-800 p-2 bg-white shadow-inner" placeholder="1">
+                        <input type="number" step="1" x-ref="quantityModalInput" x-model="quantityModalValue" 
+                               @input.debounce.300ms="validateQuantityModal()" 
+                               @keydown.enter.prevent.stop="saveQuantityModal()" 
+                               @keydown.up.prevent.stop="incrementModalQty()" 
+                               @keydown.down.prevent.stop="decrementModalQty()" 
+                               class="block w-56 text-center text-4xl font-black border-2 border-slate-300 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-slate-800 p-2 bg-white shadow-inner" placeholder="1">
                         <button type="button" @click="incrementModalQty()"  class="w-16 h-16 flex items-center justify-center text-3xl bg-blue-600 text-white rounded-2xl border-2 border-blue-700 hover:bg-blue-700 active:scale-90 transition-all duration-200 focus:outline-none shadow-lg shadow-blue-500/30">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
                         </button>
