@@ -43,8 +43,10 @@ class ProductController extends Controller
         // 1. Base Query Construction with Usage Stats join (Always join for consistent sorting)
         // 1. Base Query Construction with Usage Stats join (Always join for consistent sorting)
         // FIX: Use subquery to Aggregate usage counts first to prevent duplicate rows from exploding the result set
+        // FIX 2: Filter out negative usage counts (corrections/returns) so they don't drag down the popularity score
         $usageSubquery = \Illuminate\Support\Facades\DB::table('product_usages')
             ->select('product_id', \Illuminate\Support\Facades\DB::raw('SUM(usage_count) as usage_count'))
+            ->where('usage_count', '>', 0)
             ->groupBy('product_id');
 
         $query = Product::query()
@@ -220,8 +222,10 @@ class ProductController extends Controller
         // Fallback: If no personal history, return global popular products
         if ($products->isEmpty()) {
              // FIX: Duplicate prevention
+             // FIX 2: Filter out negative usage counts
              $usageSubquery = \Illuminate\Support\Facades\DB::table('product_usages')
                 ->select('product_id', \Illuminate\Support\Facades\DB::raw('SUM(usage_count) as usage_count'))
+                ->where('usage_count', '>', 0)
                 ->groupBy('product_id');
 
              $products = Product::select('products.id', 'products.name', 'products.code', 'products.retail_price', 'products.stock', 'products.category_id', 'products.wholesale_price', 'products.wholesale_min_qty', 'products.cost_price', 'products.box_cost', 'products.units_in_box', 'products.description', 'products.product_type')
