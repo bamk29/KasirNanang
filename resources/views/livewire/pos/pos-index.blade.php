@@ -95,8 +95,9 @@
                         
                         <!-- DEBUG: On-Screen Info -->
                         <div class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded border border-red-300 whitespace-nowrap flex items-center">
-                            BUGHUNT: <span x-text="'Count: ' + categories.length"></span> | 
-                            1st: <span x-text="categories.length > 0 ? categories[0].name : 'Empty'"></span>
+                            BUGHUNT: CatID: <span x-text="categoryId || 'All'"></span> | 
+                            Query: <span x-text="searchQuery || 'Empty'"></span> |
+                            Count: <span x-text="categories.length"></span>
                         </div>
 
                         <!-- Semua -->
@@ -650,8 +651,8 @@
                 console.log('🚀 fetchProducts START. RequestID:', requestId, 'CustomerID:', this.currentCustomerId); // DEBUG
                 this.isLoading = true;
                 
-                // Base URL
-                let url = `/api/products?q=${this.searchQuery}&category_id=${this.categoryId}`;
+                // Base URL with Cache Buster for Mobile
+                let url = `/api/products?q=${this.searchQuery}&category_id=${this.categoryId}&t=${Date.now()}`;
                 
                 // NEW: Pass customer_id to fetch personalized recommendations
                 if (this.currentCustomerId) {
