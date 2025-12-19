@@ -57,6 +57,11 @@ class PrintController extends Controller
             'totalAmount' => number_format($transaction->total_amount, 0, ',', '.'),
             'paidAmount' => number_format($transaction->paid_amount, 0, ',', '.'),
             'changeAmount' => number_format($transaction->change_amount, 0, ',', '.'),
+            
+            // Dynamic Settings
+            'storeName' => \App\Models\Setting::getValue('store_name', 'Giling Bakso Binjai Baru/Nanang.Mart'),
+            'storeAddress' => \App\Models\Setting::getValue('store_address', 'Jl. Binjai Baru No. 123'),
+            'footerText' => \App\Models\Setting::getValue('receipt_footer', 'Terima Kasih! 🙏'),
         ];
 
         $printServerUrl = 'http://192.168.18.101:8000/print'; // <-- IP STB2 ANDA
@@ -71,6 +76,18 @@ class PrintController extends Controller
 
     public function printManual(Transaction $transaction)
     {
+        // Freemium Check
+        $freemium = app(\App\Services\FreemiumService::class);
+        $usage = $freemium->getUsage('print_daily');
+        
+        if (!$freemium->checkLimit('print_daily', $usage)) {
+            // Return a simple view or error for manual print
+            return response()->view('errors.limit-reached', ['feature' => 'Cetak Struk (Manual USB)']);
+        }
+
+        // Track Usage (Since this opens the view, we assume they print it)
+        $freemium->trackUsage('print_daily');
+
         $transaction->loadMissing('details.product', 'customer', 'user');
         
         // Same calculation logic as Invoice.php

@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('financial_transactions', function (Blueprint $table) {
             $table->id();
-            $table->enum('business_unit', ['nanang_store', 'giling_bakso']);
             $table->enum('type', ['income', 'expense']);
             $table->string('category');
             $table->decimal('amount', 15, 2);
@@ -24,7 +23,7 @@ return new class extends Migration
             $table->date('date');
             $table->timestamps();
 
-            $table->index(['business_unit', 'type', 'date']);
+            $table->index(['type', 'date']);
         });
     }
 

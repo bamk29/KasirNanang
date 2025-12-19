@@ -25,15 +25,8 @@ class CompletedTransactionsSheet implements FromQuery, WithTitle, WithHeadings, 
                   ->whereBetween('created_at', [$this->filters['startDate'], $this->filters['endDate']]);
             });
 
-        if ($this->filters['storeFilter'] === 'bakso') {
-            $query->whereHas('product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->filters['storeFilter'] === 'nanang_store') {
-            $query->whereHas('product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Filter Removed
+
 
         if ($this->filters['selectedProductId'] !== 'all') {
             $query->where('product_id', $this->filters['selectedProductId']);

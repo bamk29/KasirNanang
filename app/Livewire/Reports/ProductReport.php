@@ -12,7 +12,7 @@ class ProductReport extends Component
     public $startDate;
     public $endDate;
     public $categoryFilter = 'all';
-    public $storeFilter = 'all'; // all, nanang_store, bakso
+    // public $storeFilter = 'all'; // Removed
     public $sortBy = 'total_profit'; // total_profit, total_sales, total_quantity
     public $compareMode = false; // New: comparison toggle
 
@@ -71,15 +71,8 @@ class ProductReport extends Component
             ->where('transactions.status', 'completed')
             ->whereBetween('transactions.created_at', [Carbon::parse($startDate)->startOfDay(), Carbon::parse($endDate)->endOfDay()]);
 
-        if ($this->storeFilter === 'bakso') {
-            $query->whereHas('product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->whereHas('product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Filter Removed
+
 
         if ($this->categoryFilter !== 'all') {
             $query->whereHas('product', function ($q) {

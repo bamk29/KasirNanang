@@ -14,7 +14,7 @@ class ComponentUsageReport extends Component
     public $selectedDate;
 
     #[Url]
-    public $storeFilter = 'all'; // all, bakso, nanang_store
+    // public $storeFilter = 'all'; // Removed
 
     public $summary = [];
     public $componentUsageData = [];
@@ -35,15 +35,8 @@ class ComponentUsageReport extends Component
         })->with(['product.bundleComponents', 'transaction']);
 
         // Apply store filter
-        if ($this->storeFilter === 'bakso') {
-            $detailsQuery->whereHas('product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $detailsQuery->whereHas('product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Filter Removed
+
 
         $details = $detailsQuery->get();
 
@@ -135,11 +128,7 @@ class ComponentUsageReport extends Component
         ];
     }
 
-    public function setStoreFilter($filter)
-    {
-        $this->storeFilter = $filter;
-        $this->runReport();
-    }
+
 
     public function render()
     {

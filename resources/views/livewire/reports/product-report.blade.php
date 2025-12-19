@@ -44,14 +44,7 @@
                     <label for="endDate" class="block text-sm font-medium text-gray-700">Tanggal Akhir</label>
                     <input wire:model.lazy="endDate" type="date" id="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                 </div>
-                <div>
-                    <label for="storeFilter" class="block text-sm font-medium text-gray-700">Toko</label>
-                    <select wire:model.lazy="storeFilter" id="storeFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="all">Semua Toko</option>
-                        <option value="nanang_store">Nanang Store</option>
-                        <option value="bakso">Giling Bakso</option>
-                    </select>
-                </div>
+                <!-- Store Filter Removed -->
                 <div>
                     <label for="categoryFilter" class="block text-sm font-medium text-gray-700">Kategori</label>
                     <select wire:model.lazy="categoryFilter" id="categoryFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">

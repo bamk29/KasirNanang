@@ -9,7 +9,7 @@ use Carbon\Carbon;
 class TodayTransaction extends Component
 {
     public $selectedDate;
-    public $storeFilter = 'all';
+    // public $storeFilter = 'all'; // Removed
     public $transactions;
 
     public function mount()
@@ -27,24 +27,13 @@ class TodayTransaction extends Component
             ->where('status', 'completed')
             ->latest();
 
-        if ($this->storeFilter === 'bakso') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Logic Removed
+
 
         $this->transactions = $query->get();
     }
 
-    public function setStoreFilter($filter)
-    {
-        $this->storeFilter = $filter;
-        $this->loadTransactions();
-    }
+
     
     public function updatedSelectedDate()
     {

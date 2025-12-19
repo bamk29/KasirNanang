@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,
             AdminUserSeeder::class,
             CustomerSeeder::class,
+            SettingsSeeder::class,
         ]);
     }
 }

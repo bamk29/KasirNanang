@@ -14,7 +14,7 @@ class TransactionReport extends Component
     public $startDate;
     public $endDate;
     public $status = 'all';
-    public $storeFilter = 'all';
+    // public $storeFilter = 'all'; // Removed
     public $transactions;
     public $products;
     public $selectedProductId = 'all';
@@ -78,16 +78,8 @@ class TransactionReport extends Component
             $query->where('status', $this->status);
         }
 
-        // Store Filter
-        if ($this->storeFilter === 'bakso') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Filter Removed
+
 
         // Product Filter
         if ($this->selectedProductId !== 'all') {
@@ -154,7 +146,7 @@ class TransactionReport extends Component
     {
         // Only auto-reload for visibleColumns changes
         // Main filters and column filters require manual application via applyFilters button
-        $excludedProperties = ['startDate', 'endDate', 'status', 'selectedProductId', 'storeFilter', 'columnFilters'];
+        $excludedProperties = ['startDate', 'endDate', 'status', 'selectedProductId', 'columnFilters'];
         
         $shouldExclude = false;
         foreach ($excludedProperties as $excluded) {
@@ -174,7 +166,7 @@ class TransactionReport extends Component
         $filters = [
             'startDate' => $this->startDate,
             'endDate' => $this->endDate,
-            'storeFilter' => $this->storeFilter,
+            // 'storeFilter' => $this->storeFilter, // Removed
             'selectedProductId' => $this->selectedProductId,
         ];
 
@@ -192,15 +184,8 @@ class TransactionReport extends Component
             $query->where('status', $this->status);
         }
 
-        if ($this->storeFilter === 'bakso') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->whereHas('details.product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store Filter Removed
+
 
         if ($this->selectedProductId !== 'all') {
             $query->whereHas('details', function ($q) {

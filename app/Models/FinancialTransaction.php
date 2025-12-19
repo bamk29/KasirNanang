@@ -10,7 +10,6 @@ class FinancialTransaction extends Model
     use HasFactory;
 
     protected $fillable = [
-        'business_unit',
         'type',
         'category',
         'amount',

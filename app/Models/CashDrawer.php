@@ -8,7 +8,7 @@ use App\Models\FinancialTransaction;
 class CashDrawer extends Model
 {
     protected $fillable = [
-        'business_unit', 'date', 'opening_balance', 
+        'date', 'opening_balance', 
         'closing_balance', 'actual_count', 'variance',
         'status', 'closed_at', 'closed_by'
     ];
@@ -25,12 +25,6 @@ class CashDrawer extends Model
     public function getCurrentBalance()
     {
         $query = FinancialTransaction::whereDate('date', $this->date);
-
-        // If specific unit (legacy or specific drawer), filter. 
-        // If 'main', take all transactions for the day.
-        if ($this->business_unit !== 'main') {
-            $query->where('business_unit', $this->business_unit);
-        }
 
         $income = (clone $query)->where('type', 'income')->sum('amount');
         $expense = (clone $query)->where('type', 'expense')->sum('amount');

@@ -8,7 +8,6 @@ use Carbon\Carbon;
 
 class BaseFinancialDashboard extends Component
 {
-    public $businessUnit;
     public $startDate;
     public $endDate;
 
@@ -39,22 +38,18 @@ class BaseFinancialDashboard extends Component
 
     public function calculateSummaries()
     {
-        $this->filteredIncome = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'income')
+        $this->filteredIncome = FinancialTransaction::where('type', 'income')
             ->whereBetween('date', [$this->startDate, $this->endDate])
             ->sum('amount');
 
-        $this->filteredExpense = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'expense')
+        $this->filteredExpense = FinancialTransaction::where('type', 'expense')
             ->whereBetween('date', [$this->startDate, $this->endDate])
             ->sum('amount');
 
-        $totalIncome = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'income')
+        $totalIncome = FinancialTransaction::where('type', 'income')
             ->sum('amount');
             
-        $totalExpense = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'expense')
+        $totalExpense = FinancialTransaction::where('type', 'expense')
             ->sum('amount');
 
         $this->currentBalance = $totalIncome - $totalExpense;
@@ -62,8 +57,7 @@ class BaseFinancialDashboard extends Component
 
     public function openBalanceModal()
     {
-        $balance = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('category', 'saldo_awal')->first();
+        $balance = FinancialTransaction::where('category', 'saldo_awal')->first();
         $this->initial_balance = $balance ? $balance->amount : 0;
         $this->showBalanceModal = true;
     }
@@ -74,7 +68,6 @@ class BaseFinancialDashboard extends Component
 
         FinancialTransaction::updateOrCreate(
             [
-                'business_unit' => $this->businessUnit,
                 'category' => 'saldo_awal',
             ],
             [

@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class Management extends Component
 {
-    // Configuration
-    public $drawerUnit = 'main'; // Single Drawer Identifier for the physical drawer
-
     // State
     public $date;
     public $drawer;
@@ -27,7 +24,6 @@ class Management extends Component
     public $amount;
     public $category;
     public $description;
-    public $formBusinessUnit = 'giling_bakso'; // Default store selection (User Request: Bakso Default)
     public $salesTransactionId;
     
     // Close Form Inputs
@@ -53,6 +49,22 @@ class Management extends Component
 
     public function mount()
     {
+        // Freemium Check
+        $freemium = app(\App\Services\FreemiumService::class);
+        $usage = $freemium->getUsage('reports_daily');
+        
+        if (!$freemium->checkLimit('reports_daily', $usage)) {
+             $this->redirect(route('dashboard'));
+             // We can't easily show the modal from here because we are redirecting.
+             // Ideally we flashes a session message that triggers the modal on dashboard, 
+             // but 'show-alert' is enough.
+             session()->flash('error', 'Limit Akses Laporan Harian Tercapai (1x/Hari). Upgrade ke PRO!');
+             return;
+        }
+
+        // Track Usage (Only count when they successfully access it)
+        $freemium->trackUsage('reports_daily');
+
         $this->date = now()->toDateString();
         $this->loadDrawer();
     }
@@ -62,43 +74,9 @@ class Management extends Component
         $this->loadDrawer();
     }
     
-    public function updatedSalesTransactionId($value)
-    {
-        if (empty($value)) return;
-
-        // "jika itu penjualkan keluarkan input id transaksi , dan masukan penjualan ke unit bisnis sesuai dengan unit pilihan"
-        // "perlu di ketahui kategori id 1 adalah giling bakso dan selain kategori 1 adalah nanang store"
-        
-        $trx = Transaction::where('invoice_number', $value)
-            ->orWhere('id', $value)
-            ->with('details.product')
-            ->first();
-
-        if ($trx) {
-            $isBakso = false;
-            foreach ($trx->details as $detail) {
-                // Check if product belongs to Category ID 1 (Giling Bakso)
-                if ($detail->product && $detail->product->category_id == 1) {
-                    $isBakso = true;
-                    break;
-                }
-            }
-            
-            // Auto-select unit based on content
-            $this->formBusinessUnit = $isBakso ? 'giling_bakso' : 'nanang_store';
-            
-            // Auto-fill amount if not set? User didn't ask, but helpful.
-            // Leaving it manual for now to be safe, as user might only be recording PART of a transaction?
-            // But usually "income from sales" = "total paid".
-            // Let's stick to just setting the Unit as requested.
-        }
-    }
-    
     public function loadDrawer()
     {
-        $this->drawer = CashDrawer::where('business_unit', $this->drawerUnit)
-            ->where('date', $this->date)
-            ->first();
+        $this->drawer = CashDrawer::where('date', $this->date)->first();
             
         // If today and no drawer, create automatically
         if (!$this->drawer && $this->date === now()->toDateString()) {
@@ -109,8 +87,7 @@ class Management extends Component
     public function createDailyDrawer()
     {
         // Get last drawer closing balance
-        $lastDrawer = CashDrawer::where('business_unit', $this->drawerUnit)
-            ->where('date', '<', $this->date)
+        $lastDrawer = CashDrawer::where('date', '<', $this->date)
             ->orderBy('date', 'desc')
             ->first();
             
@@ -118,24 +95,20 @@ class Management extends Component
         
         try {
             $this->drawer = CashDrawer::create([
-                'business_unit' => $this->drawerUnit,
                 'date' => $this->date,
                 'opening_balance' => $openingBalance,
                 'status' => 'open'
             ]);
         } catch (\Exception $e) {
             // Re-fetch if race condition
-            $this->drawer = CashDrawer::where('business_unit', $this->drawerUnit)
-                ->where('date', $this->date)
-                ->first();
+            $this->drawer = CashDrawer::where('date', $this->date)->first();
         }
     }
     
     public function openTransactionModal($type)
     {
-        $this->reset(['amount', 'category', 'description', 'formBusinessUnit', 'salesTransactionId']);
+        $this->reset(['amount', 'category', 'description', 'salesTransactionId']);
         $this->type = $type;
-        $this->formBusinessUnit = 'giling_bakso'; // Default to Bakso
         
         // Set default category
         if ($type === 'income') {
@@ -153,7 +126,6 @@ class Management extends Component
             'amount' => 'required|numeric|min:0',
             'category' => 'required|string',
             'description' => 'required|string',
-            'formBusinessUnit' => 'required|string|in:nanang_store,giling_bakso'
         ];
         
         $this->validate($rules);
@@ -181,7 +153,6 @@ class Management extends Component
         }
         
         FinancialTransaction::create([
-            'business_unit' => $this->formBusinessUnit, // Selected store
             'user_id' => auth()->id(),
             'type' => $this->type,
             'category' => $this->category,
@@ -226,7 +197,6 @@ class Management extends Component
             // Variance transaction (Adjustment)
             if (abs($variance) > 0) {
                  FinancialTransaction::create([
-                    'business_unit' => 'nanang_store', // Attributing variance to main store for now
                     'user_id' => auth()->id(),
                     'type' => $variance > 0 ? 'income' : 'expense',
                     'category' => 'selisih_kas',
@@ -244,7 +214,7 @@ class Management extends Component
     
     public function getTransactionsProperty()
     {
-        // Return ALL transactions for the date (Nanang + Bakso)
+        // Return ALL transactions for the date
         return FinancialTransaction::whereDate('date', $this->date)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -252,25 +222,13 @@ class Management extends Component
     
     public function getSummaryProperty()
     {
-        // Calculate per store
-        // Nanang
-        $nanangIncome = FinancialTransaction::where('business_unit', 'nanang_store')
-            ->whereDate('date', $this->date)->where('type', 'income')->sum('amount');
-        $nanangExpense = FinancialTransaction::where('business_unit', 'nanang_store')
-            ->whereDate('date', $this->date)->where('type', 'expense')->sum('amount');
-            
-        // Bakso
-        $baksoIncome = FinancialTransaction::where('business_unit', 'giling_bakso')
-            ->whereDate('date', $this->date)->where('type', 'income')->sum('amount');
-        $baksoExpense = FinancialTransaction::where('business_unit', 'giling_bakso')
-            ->whereDate('date', $this->date)->where('type', 'expense')->sum('amount');
+        $totalIncome = FinancialTransaction::whereDate('date', $this->date)->where('type', 'income')->sum('amount');
+        $totalExpense = FinancialTransaction::whereDate('date', $this->date)->where('type', 'expense')->sum('amount');
             
         return [
-            'nanang' => ['income' => $nanangIncome, 'expense' => $nanangExpense],
-            'bakso' => ['income' => $baksoIncome, 'expense' => $baksoExpense],
             'total' => [
-                'income' => $nanangIncome + $baksoIncome,
-                'expense' => $nanangExpense + $baksoExpense
+                'income' => $totalIncome,
+                'expense' => $totalExpense
             ]
         ];
     }

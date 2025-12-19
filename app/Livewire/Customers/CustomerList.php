@@ -187,7 +187,7 @@ class CustomerList extends Component
                 $this->selectedCustomer->updateDebt($this->payment_amount, 'decrease', 'Debt Payment', $transaction->id);
 
                 \App\Models\FinancialTransaction::create([
-                    'business_unit' => 'nanang_store',
+                    // 'business_unit' removed
                     'type' => 'income',
                     'category' => 'pembayaran_hutang',
                     'amount' => $this->payment_amount,

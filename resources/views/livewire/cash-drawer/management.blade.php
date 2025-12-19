@@ -30,32 +30,17 @@
             </div>
         </div>
 
-        <!-- Nanang Store Summary -->
+        <!-- Total Masuk/Keluar -->
         <div class="bg-white overflow-hidden shadow rounded-lg border-t-4 border-indigo-500">
             <div class="px-4 py-5 sm:p-6">
-                <h3 class="text-sm font-medium text-indigo-600 truncate mb-2">Nanang Store</h3>
+                <h3 class="text-sm font-medium text-indigo-600 truncate mb-2">Total Transaksi</h3>
                 <div class="flex justify-between text-sm mb-1">
                     <span class="text-gray-500">Masuk:</span>
-                    <span class="text-green-600 font-semibold">+{{ number_format($summary['nanang']['income'] ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-green-600 font-semibold">+{{ number_format($summary['total']['income'] ?? 0, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex justify-between text-sm">
                     <span class="text-gray-500">Keluar:</span>
-                    <span class="text-red-600 font-semibold">-{{ number_format($summary['nanang']['expense'] ?? 0, 0, ',', '.') }}</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Giling Bakso Summary -->
-        <div class="bg-white overflow-hidden shadow rounded-lg border-t-4 border-orange-500">
-            <div class="px-4 py-5 sm:p-6">
-                <h3 class="text-sm font-medium text-orange-600 truncate mb-2">Giling Bakso</h3>
-                 <div class="flex justify-between text-sm mb-1">
-                    <span class="text-gray-500">Masuk:</span>
-                    <span class="text-green-600 font-semibold">+{{ number_format($summary['bakso']['income'] ?? 0, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between text-sm">
-                    <span class="text-gray-500">Keluar:</span>
-                    <span class="text-red-600 font-semibold">-{{ number_format($summary['bakso']['expense'] ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-red-600 font-semibold">-{{ number_format($summary['total']['expense'] ?? 0, 0, ',', '.') }}</span>
                 </div>
             </div>
         </div>
@@ -113,7 +98,7 @@
                     <thead class="bg-gray-50">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jam</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Toko</th>
+                            <!-- <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Toko</th> -->
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah (Rp)</th>
@@ -125,15 +110,7 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                 {{ $transaction->created_at->format('H:i') }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                @if($transaction->business_unit === 'nanang_store')
-                                    <span class="text-indigo-600 font-semibold">Nanang Store</span>
-                                @elseif($transaction->business_unit === 'giling_bakso')
-                                    <span class="text-orange-600 font-semibold">Giling Bakso</span>
-                                @else
-                                    <span class="text-gray-500">-</span>
-                                @endif
-                            </td>
+                            <!-- Toko column removed -->
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $transaction->type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
                                     {{ ucfirst($transaction->category) }}
@@ -182,21 +159,7 @@
                              <p class="mt-1 text-xs text-gray-500">Otomatis deteksi toko berdasarkan produk.</p>
                          </div>
 
-                         <!-- Store Selection -->
-                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Toko Sumber/Tujuan</label>
-                            <div class="grid grid-cols-2 gap-4">
-                                <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50 {{ $formBusinessUnit === 'nanang_store' ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200' }}">
-                                    <input type="radio" wire:model.live="formBusinessUnit" value="nanang_store" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
-                                    <span class="ml-3 block text-sm font-medium text-gray-700">Nanang Store</span>
-                                </label>
-                                <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50 {{ $formBusinessUnit === 'giling_bakso' ? 'border-orange-500 bg-orange-50' : 'border-gray-200' }}">
-                                    <input type="radio" wire:model.live="formBusinessUnit" value="giling_bakso" class="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300">
-                                    <span class="ml-3 block text-sm font-medium text-gray-700">Giling Bakso</span>
-                                </label>
-                            </div>
-                            @error('formBusinessUnit') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                         </div>
+                         <!-- Store Selection Removed (Single Store Mode) -->
                      
                          <div>
                              <label class="block text-sm font-medium text-gray-700">Jumlah (Rp)</label>

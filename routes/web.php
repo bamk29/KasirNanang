@@ -12,10 +12,8 @@ use App\Livewire\Reports\TransactionHistory;
 use App\Livewire\PurchaseOrders\TestComponent;
 use App\Livewire\Transactions\PendingList;
 use App\Livewire\Customers\CustomerList;
-use App\Livewire\Reports\SalesBakso;
 use App\Livewire\Reports\DailyReport;
 use App\Livewire\Reports\DebtReport;
-use App\Livewire\Reports\SalesNanangStore;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Suppliers\SupplierList;
@@ -60,9 +58,7 @@ Route::get('/pending', PendingList::class)
     ->middleware(['auth'])
     ->name('transactions.pending');
 
-Route::get('/sales-bakso', SalesBakso::class)
-    ->middleware(['auth'])
-    ->name('reports.sales-bakso');
+
 
 
 
@@ -156,7 +152,7 @@ Route::middleware('auth')->group(function () {
     // Report Routes
     Route::prefix('reports')->group(function () {
         Route::get('/sales', App\Livewire\Reports\SalesReport::class)->name('reports.sales');
-        Route::get('/sales-nanang-store', SalesNanangStore::class)->name('reports.sales-nanang-store');
+
         Route::get('/daily', DailyReport::class)->name('reports.daily');
         Route::get('/debt', DebtReport::class)->name('reports.debt');
         Route::get('/product', ProductReport::class)->name('reports.product');
@@ -169,17 +165,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/transaction', TransactionReport::class)->name('reports.transaction');
     });
 
-    Route::prefix('laporan')->middleware('auth')->group(function () {
-        Route::get('/nanang-store', \App\Livewire\Financials\NanangStoreDashboard::class)->name('financials.nanang-store');
-        Route::get('/giling-bakso', \App\Livewire\Financials\GilingBaksoDashboard::class)->name('financials.giling-bakso');
-    });
+
 
     // Cash Drawer Management
     Route::get('/cash-drawer', \App\Livewire\CashDrawer\Management::class)
         ->middleware(['auth'])
         ->name('cash-drawer.management');
 
+    // License Activation
+    Route::get('/settings/license', \App\Livewire\Freemium\LicenseActivation::class)->name('settings.license');
+    
     //purchase-orders
+    Route::get('/settings/receipt', \App\Livewire\Settings\ReceiptSettings::class)->name('settings.receipt');
     Route::get('/purchase-orders', PurchaseOrderList::class)->name('purchase-orders.index');
     Route::get('/system/update', Update::class)->name('system.update');
     Route::get('/system/backup', \App\Livewire\System\DatabaseBackup::class)->name('system.backup');

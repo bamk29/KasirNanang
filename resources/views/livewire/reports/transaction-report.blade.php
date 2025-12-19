@@ -42,14 +42,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Filter Toko</label>
-                    <div class="mt-1 isolate inline-flex rounded-md shadow-sm w-full">
-                        <button wire:click="$set('storeFilter', 'all')" type="button" class="relative inline-flex items-center justify-center rounded-l-md border px-3 py-2 text-sm font-medium w-1/3 {{ $storeFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}">Semua</button>
-                        <button wire:click="$set('storeFilter', 'bakso')" type="button" class="relative -ml-px inline-flex items-center justify-center border px-3 py-2 text-sm font-medium w-1/3 {{ $storeFilter === 'bakso' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}">Bakso</button>
-                        <button wire:click="$set('storeFilter', 'nanang_store')" type="button" class="relative -ml-px inline-flex items-center justify-center rounded-r-md border px-3 py-2 text-sm font-medium w-1/3 {{ $storeFilter === 'nanang_store' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}">Toko</button>
-                    </div>
-                </div>
+                <!-- Store Filter Removed -->
             </div>
             <div class="mt-4 flex justify-end">
                 <button wire:click="applyFilters" type="button" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">

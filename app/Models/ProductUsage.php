@@ -109,21 +109,25 @@ class ProductUsage extends Model
         // INSERT INTO product_usages (product_id, usage_count, last_used_at, created_at, updated_at) VALUES ...
         // ON DUPLICATE KEY UPDATE usage_count = usage_count + VALUES(usage_count), last_used_at = VALUES(last_used_at)
         
-        $sqlValues = [];
-        $bindings = [];
+        // Efficient, Cross-Database Compatible Implementation
+        // We use a transaction to ensure integrity. The performance overhead of a loop 
+        // for a typical shopping cart (1-20 items) is negligible even on SQLite/Local.
         
-        foreach ($counts as $id => $cnt) {
-            $sqlValues[] = "(?, ?, ?, ?, ?)";
-            $bindings[] = $id;
-            $bindings[] = $cnt;
-            $bindings[] = $now;
-            $bindings[] = $now;
-            $bindings[] = $now;
-        }
-        
-        $query = "INSERT INTO product_usages (product_id, usage_count, last_used_at, created_at, updated_at) VALUES " . implode(',', $sqlValues) . " 
-                  ON DUPLICATE KEY UPDATE usage_count = usage_count + VALUES(usage_count), last_used_at = VALUES(last_used_at), updated_at = VALUES(updated_at)";
-                  
-        \Illuminate\Support\Facades\DB::insert($query, $bindings);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($counts, $now) {
+            foreach ($counts as $productId => $count) {
+                // Find or Create (Atomic enough within transaction for this purpose)
+                $usage = self::firstOrCreate(
+                    ['product_id' => $productId],
+                    ['usage_count' => 0, 'created_at' => $now, 'updated_at' => $now, 'last_used_at' => $now]
+                );
+                
+                // Increment and Update Timestamp
+                // Note: increment() saves immediately.
+                $usage->increment('usage_count', $count);
+                
+                // We also want to update the timestamp which increment() doesn't necessarily do to our custom field if not dirty
+                $usage->update(['last_used_at' => $now]); 
+            }
+        });
     }
 }

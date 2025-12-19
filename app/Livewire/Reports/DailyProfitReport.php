@@ -33,8 +33,6 @@ class DailyProfitReport extends Component
 
             $dayData = $dailyProfits->get($date, [
                 'date' => $date,
-                'bakso_profit' => 0,
-                'nanang_store_profit' => 0,
                 'total_profit' => 0,
             ]);
 
@@ -44,11 +42,7 @@ class DailyProfitReport extends Component
                 $cost = $detail->cost_price ?? $detail->product->cost_price ?? 0;
                 $profit = ($detail->price - $cost) * $detail->quantity;
 
-                if ($detail->product->category_id == 1) {
-                    $dayData['bakso_profit'] += $profit;
-                } else {
-                    $dayData['nanang_store_profit'] += $profit;
-                }
+                // Removed split logic. Everything is now total profit.
                 $dayData['total_profit'] += $profit;
             }
 

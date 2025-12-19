@@ -79,7 +79,14 @@
                             {{ request()->routeIs('goods-receipts.*') ? 'Goods Receipts' : '' }}
                         </h1>
                         @if(!request()->routeIs('dashboard'))
-                        <span class="text-xs text-slate-500 font-medium">NanangStore System</span>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs text-slate-500 font-medium">NanangStore System</span>
+                            @if(!app(\App\Services\FreemiumService::class)->isPro())
+                            <span class="inline-flex items-center rounded-md bg-yellow-50 px-2 py-1 text-xs font-medium text-yellow-800 ring-1 ring-inset ring-yellow-600/20 cursor-pointer" onclick="window.location.href='{{ route('settings.license') }}'">
+                                FREE MODE
+                            </span>
+                            @endif
+                        </div>
                         @endif
                     </div>
                 </div>
@@ -161,7 +168,8 @@
             </div>
         </div>
 
-                    @livewireScripts    <script>
+                    @livewire('freemium.upgrade-modal')
+        @livewireScripts    <script>
         document.addEventListener('alpine:init', () => {
             Alpine.store('ui', {
                 isBottomNavVisible: true,

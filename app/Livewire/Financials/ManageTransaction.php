@@ -10,12 +10,9 @@ class ManageTransaction extends Component
 {
     use WithPagination;
 
-    public $businessUnit;
-
     // Form properties
     public $showModal = false;
     public $transactionId;
-    public $selectedBusinessUnit;
     public $salesTransactionId;
     public $type = 'expense';
     public $amount;
@@ -43,10 +40,8 @@ class ManageTransaction extends Component
         ];
     }
 
-    public function mount($businessUnit)
+    public function mount()
     {
-        $this->businessUnit = $businessUnit;
-        $this->selectedBusinessUnit = $businessUnit;
         $this->startDate = now()->startOfMonth()->format('Y-m-d');
         $this->endDate = now()->endOfMonth()->format('Y-m-d');
         $this->date = now()->format('Y-m-d');
@@ -86,7 +81,6 @@ class ManageTransaction extends Component
         $this->reset([
             'transactionId', 'salesTransactionId', 'type', 'amount', 'description', 'category'
         ]);
-        $this->selectedBusinessUnit = $this->businessUnit;
         $this->date = now()->format('Y-m-d');
         $this->type = 'expense';
     }
@@ -95,9 +89,7 @@ class ManageTransaction extends Component
     {
         $validatedData = $this->validate();
         
-        $data = array_merge($validatedData, [
-            'business_unit' => $this->businessUnit,
-        ]);
+        $data = $validatedData;
         
         if ($this->type === 'income' && $this->salesTransactionId) {
             $data['transaction_id'] = $this->salesTransactionId;
@@ -123,7 +115,6 @@ class ManageTransaction extends Component
         $transaction = FinancialTransaction::findOrFail($id);
         
         $this->transactionId = $id;
-        $this->selectedBusinessUnit = $transaction->business_unit;
         $this->salesTransactionId = $transaction->transaction_id;
         $this->type = $transaction->type;
         $this->category = $transaction->category;
@@ -168,12 +159,10 @@ class ManageTransaction extends Component
         ]);
 
         // Calculate current balance
-        $income = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'income')
+        $income = FinancialTransaction::where('type', 'income')
             ->sum('amount');
             
-        $expense = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->where('type', 'expense')
+        $expense = FinancialTransaction::where('type', 'expense')
             ->sum('amount');
             
         $currentBalance = $income - $expense;
@@ -186,7 +175,6 @@ class ManageTransaction extends Component
 
         // Create adjustment transaction
         FinancialTransaction::create([
-            'business_unit' => $this->businessUnit,
             'user_id' => auth()->id(),
             'type' => $diff > 0 ? 'income' : 'expense',
             'category' => 'penyesuaian_saldo',
@@ -207,8 +195,7 @@ class ManageTransaction extends Component
         }
 
         // Delete transactions within the selected date range
-        $deletedCount = FinancialTransaction::where('business_unit', $this->businessUnit)
-            ->whereBetween('date', [$this->resetStartDate, $this->resetEndDate])
+        $deletedCount = FinancialTransaction::whereBetween('date', [$this->resetStartDate, $this->resetEndDate])
             ->delete();
 
         $this->showToolsModal = false;
@@ -223,9 +210,7 @@ class ManageTransaction extends Component
 
     public function render()
     {
-        $query = FinancialTransaction::where('business_unit', $this->businessUnit)
-            // ->where('category', '!=', 'saldo_awal') // Commented out to potentially show opening balance if needed
-            ->whereBetween('date', [$this->startDate, $this->endDate])
+        $query = FinancialTransaction::whereBetween('date', [$this->startDate, $this->endDate])
             ->when($this->typeFilter, function ($q) {
                 $q->where('type', $this->typeFilter);
             })

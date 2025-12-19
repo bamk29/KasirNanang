@@ -11,20 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('product_usages', function (Blueprint $table) {
-            // Get existing indexes
-            $conn = Schema::getConnection();
-            $dbSchema = $conn->getSchemaBuilder();
-            // Direct SQL check for MySQL to be safe and robust
-            $indexes = collect(\DB::select("SHOW INDEXES FROM product_usages"))->pluck('Key_name')->toArray();
+        try {
+            Schema::table('product_usages', function (Blueprint $table) {
+                $table->index('product_id');
+            });
+        } catch (\Exception $e) {}
 
-            if (!in_array('product_usages_product_id_index', $indexes)) {
-                 $table->index('product_id');
-            }
-            if (!in_array('product_usages_usage_count_index', $indexes)) {
-                 $table->index('usage_count');
-            }
-        });
+        try {
+            Schema::table('product_usages', function (Blueprint $table) {
+                $table->index('usage_count');
+            });
+        } catch (\Exception $e) {}
     }
 
     /**

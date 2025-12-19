@@ -3,8 +3,8 @@
         <!-- Header -->
         <div class="sm:flex sm:items-center">
             <div class="sm:flex-auto">
-                <h1 class="text-2xl font-bold text-gray-900">Laporan Profit Harian per Toko</h1>
-                <p class="mt-2 text-sm text-gray-700">Perbandingan keuntungan bersih harian antara penjualan Bakso dan produk Toko lainnya.</p>
+                <h1 class="text-2xl font-bold text-gray-900">Laporan Profit Harian</h1>
+                <!-- Subheader removed -->
             </div>
         </div>
 
@@ -33,8 +33,6 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Tanggal</th>
-                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Profit Bakso</th>
-                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Profit Toko</th>
                         <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Total Profit Harian</th>
                     </tr>
                 </thead>
@@ -42,8 +40,6 @@
                     @forelse ($reportData as $data)
                         <tr>
                             <td class="py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">{{ \Carbon\Carbon::parse($data['date'])->format('d M Y') }}</td>
-                            <td class="px-3 py-4 text-sm text-green-600 font-medium">Rp {{ number_format($data['bakso_profit'], 0, ',', '.') }}</td>
-                            <td class="px-3 py-4 text-sm text-green-600 font-medium">Rp {{ number_format($data['nanang_store_profit'], 0, ',', '.') }}</td>
                             <td class="px-3 py-4 text-sm text-gray-800 font-bold">Rp {{ number_format($data['total_profit'], 0, ',', '.') }}</td>
                         </tr>
                     @empty

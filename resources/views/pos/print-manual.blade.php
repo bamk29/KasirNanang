@@ -29,8 +29,8 @@
     $lines = [];
 
     // HEADER
-    $lines[] = $centerText("GILING BAKSO BINJAI BARU");
-    $lines[] = $centerText("Nanang.Mart");
+    $lines[] = $centerText(\App\Models\Setting::getValue('store_name', 'KasirNanang'));
+    $lines[] = $centerText(\App\Models\Setting::getValue('store_address', ''));
     $lines[] = $separator;
 
     // INFO
@@ -96,6 +96,8 @@
     $lines[] = $centerText("Terima Kasih");
     $lines[] = $centerText("Barang yg dibeli");
     $lines[] = $centerText("tidak dapat dikembalikan");
+    $lines[] = $centerText("");
+    $lines[] = $centerText("_Powered by KasirNanang_");
     
     $receiptText = implode("\n", $lines);
 @endphp

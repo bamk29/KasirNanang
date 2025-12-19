@@ -18,7 +18,7 @@ class SalesReport extends Component
     public $endDate;
     public $categoryFilter = '';
     public $transactionType = '';
-    public $storeFilter = ''; // '', 'nanang_store', 'bakso'
+    // public $storeFilter = ''; // Removed
     public $paymentMethodFilter = ''; // '', 'cash', 'transfer', 'debt'
     public $reportType = 'daily';
     public $groupBy = 'date';
@@ -84,11 +84,8 @@ class SalesReport extends Component
             $query->where('products.category_id', $this->categoryFilter);
         }
 
-        if ($this->storeFilter === 'bakso') {
-            $query->where('products.category_id', 1);
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->where('products.category_id', '!=', 1);
-        }
+        // Store Filter Removed
+
 
         // Selects & Grouping
         $selects = [
@@ -160,8 +157,8 @@ class SalesReport extends Component
             foreach ($transaction->details as $detail) {
                  // Apply filters again (Category & Store)
                  if ($this->categoryFilter && $detail->product->category_id != $this->categoryFilter) continue;
-                 if ($this->storeFilter === 'bakso' && $detail->product->category_id != 1) continue;
-                 if ($this->storeFilter === 'nanang_store' && $detail->product->category_id == 1) continue;
+                 // Store Filter Removed
+
 
                  $hasMatchingItems = true;
                  $cost = $detail->cost_price ?? $detail->product->cost_price ?? 0;

@@ -27,16 +27,8 @@ class Dashboard extends Component
         // Pending Transaction Count
         $pendingTransactionCount = Transaction::where('status', 'pending')->count();
 
-        // Today's Sales for Nanang Store (from FinancialTransaction)
-        $nanangStoreTodaySales = \App\Models\FinancialTransaction::whereDate('date', Carbon::today())
-            ->where('business_unit', 'nanang_store')
-            ->where('type', 'income')
-            ->where('category', 'penjualan')
-            ->sum('amount');
-
-        // Today's Sales for Giling Bakso (from FinancialTransaction)
-        $baksoStoreTodaySales = \App\Models\FinancialTransaction::whereDate('date', Carbon::today())
-            ->where('business_unit', 'giling_bakso')
+        // Today's Sales (Total)
+        $todaySales = \App\Models\FinancialTransaction::whereDate('date', Carbon::today())
             ->where('type', 'income')
             ->where('category', 'penjualan')
             ->sum('amount');
@@ -44,8 +36,7 @@ class Dashboard extends Component
         return view('livewire.dashboard', [
             'todayTotalCash' => $todayTotalCash,
             'pendingTransactionCount' => $pendingTransactionCount,
-            'nanangStoreTodaySales' => $nanangStoreTodaySales,
-            'baksoStoreTodaySales' => $baksoStoreTodaySales,
+            'todaySales' => $todaySales,
         ]);
     }
 }

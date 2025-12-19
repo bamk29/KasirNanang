@@ -21,8 +21,18 @@ class Invoice extends Component
         return redirect()->route('pos.index');
     }
 
-    public function printInvoice(string $headerType)
-{
+    public function printInvoice()
+    {
+        // Freemium Check
+        $freemium = app(\App\Services\FreemiumService::class);
+        $usage = $freemium->getUsage('print_daily');
+        
+        if (!$freemium->checkLimit('print_daily', $usage)) {
+            $this->dispatch('showUpgradeModal', feature: 'print_daily');
+            return;
+        }
+
+        $headerType = 'store'; // Default to store header for server print
     // Logika perhitungan tetap sama
     $itemSubtotal = $this->transaction->details->sum('subtotal');
     $totalReductionAmountRaw = $this->transaction->total_reduction_amount; // Digunakan untuk Potongan Akhir
@@ -71,13 +81,30 @@ class Invoice extends Component
 
         'totalAmount' => number_format($this->transaction->total_amount, 0, ',', '.'),
         'paidAmount' => number_format($this->transaction->paid_amount, 0, ',', '.'),
+        'paidAmount' => number_format($this->transaction->paid_amount, 0, ',', '.'),
         'changeAmount' => number_format($this->transaction->change_amount, 0, ',', '.'),
+
+        // Receipt Settings from Database
+        'storeName' => \App\Models\Setting::getValue('store_name', 'KasirNanang'),
+        'storeAddress' => \App\Models\Setting::getValue('store_address', ''),
+        'storePhone' => \App\Models\Setting::getValue('store_phone', ''),
+        'receiptHeader' => \App\Models\Setting::getValue('receipt_header', ''),
+        'receiptFooter' => \App\Models\Setting::getValue('receipt_footer', 'Terima Kasih'),
     ];
+    
+    // Add Freemium Footer if Lite
+    if (!$freemium->isPro()) {
+         $printData['receiptFooter'] .= "\n\nPowered by KasirNanang (Free Version)";
+    }
 
     $printServerUrl = 'http://localhost:8000/print';
 
     try {
         Http::timeout(5)->post($printServerUrl, $printData);
+        
+        // Track Usage on Success
+        $freemium->trackUsage('print_daily');
+        
         $this->dispatch('show-alert', ['type' => 'success', 'message' => 'Perintah cetak berhasil dikirim!']);
     } catch (\Exception $e) {
         $errorMessage = 'Gagal terhubung ke server printer.';

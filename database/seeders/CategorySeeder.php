@@ -25,7 +25,7 @@ class CategorySeeder extends Seeder
             ['name' => 'Kacang-kacangan', 'description' => 'Berbagai jenis kacang'],
             ['name' => 'Makanan Kaleng', 'description' => 'Makanan dalam kemasan kaleng'],
             ['name' => 'Minuman', 'description' => 'Minuman dan serbuk minuman'],
-            ['name' => 'Ayam potong dan Giling bakso', 'description' => 'Produk untuk toko kedua'],
+            ['name' => 'Ayam potong dan Giling bakso', 'description' => 'Produk Ayam dan Olahan Bakso'],
             ['name' => 'Kebutuhan Dapur', 'description' => 'Peralatan dan perlengkapan dapur'],
         ];
 

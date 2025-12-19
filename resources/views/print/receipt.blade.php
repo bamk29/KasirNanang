@@ -78,9 +78,9 @@
 <body>
     <div class="receipt-container">
         <div class="header">
-            <p class="store-name">GILING BAKSO ANTO RAMA</p>
-            <p>Dusun III Sidodadi Binjai Baru</p>
-            <p>Telp: 082167996595</p>
+            <p class="store-name">{{ \App\Models\Setting::getValue('store_name', 'KasirNanang') }}</p>
+            <p>{{ \App\Models\Setting::getValue('store_address', '') }}</p>
+            <p>Telp: {{ \App\Models\Setting::getValue('store_phone', '') }}</p>
         </div>
 
         <div class="info-section">

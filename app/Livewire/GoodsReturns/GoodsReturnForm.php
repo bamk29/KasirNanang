@@ -152,28 +152,22 @@ class GoodsReturnForm extends Component
                     $product->save();
 
                     // Prepare for financial logging (as a credit/refund)
-                    $businessUnit = ($product->category_id == 1) ? 'giling_bakso' : 'nanang_store';
-                    if (!isset($creditByCategory[$businessUnit])) {
-                        $creditByCategory[$businessUnit] = 0;
-                    }
-                    $creditByCategory[$businessUnit] += $itemData['total_cost'];
+                    // Simplified: just sum it up
                 }
             }
 
             // 3. Log Financial Transaction (as a credit/refund)
-            foreach ($creditByCategory as $unit => $amount) {
-                if ($amount > 0) {
-                    \App\Models\FinancialTransaction::create([
-                        'business_unit' => $unit,
-                        'type' => 'income', // Treated as income (credit) from supplier perspective
-                        'category' => 'retur_barang',
-                        'amount' => $amount,
-                        'description' => 'Retur barang via ' . $return->return_number,
-                        'goods_return_id' => $return->id,
-                        'user_id' => auth()->id(),
-                        'date' => $this->return_date,
-                    ]);
-                }
+            if ($this->total_amount > 0) {
+                \App\Models\FinancialTransaction::create([
+                    // 'business_unit' removed
+                    'type' => 'income', // Treated as income (credit) from supplier perspective
+                    'category' => 'retur_barang',
+                    'amount' => $this->total_amount,
+                    'description' => 'Retur barang via ' . $return->return_number,
+                    'goods_return_id' => $return->id,
+                    'user_id' => auth()->id(),
+                    'date' => $this->return_date,
+                ]);
             }
         });
 

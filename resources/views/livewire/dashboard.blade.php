@@ -26,33 +26,18 @@
             
             <!-- Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Penjualan Toko -->
+                <!-- Penjualan Hari Ini -->
                 <div class="relative overflow-hidden bg-white rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 p-6 group hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] transition-all duration-300">
                     <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-blue-500 rounded-full opacity-10 blur-2xl group-hover:scale-110 transition-transform duration-500"></div>
                     <div class="relative">
                         <div class="flex items-center justify-between mb-6">
-                            <a href="{{ route('reports.daily', ['storeFilter' => 'nanang_store']) }}" wire:navigate class="p-3 bg-blue-500 rounded-2xl text-white shadow-[0_10px_20px_rgba(59,130,246,0.5)] ring-4 ring-blue-100 border-2 border-white group-hover:bg-blue-900 transition-colors duration-300 cursor-pointer relative z-20">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                            <a href="{{ route('reports.daily') }}" wire:navigate class="p-3 bg-blue-500 rounded-2xl text-white shadow-[0_10px_20px_rgba(59,130,246,0.5)] ring-4 ring-blue-100 border-2 border-white group-hover:bg-blue-900 transition-colors duration-300 cursor-pointer relative z-20">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01" /></svg>
                             </a>
                             <span class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-100">+Hari Ini</span>
                         </div>
-                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Penjualan Toko</h3>
-                        <p class="mt-1 text-3xl font-bold text-slate-800 tracking-tight">Rp {{ number_format($nanangStoreTodaySales, 0, ',', '.') }}</p>
-                    </div>
-                </div>
-
-                <!-- Penjualan Bakso -->
-                <div class="relative overflow-hidden bg-white rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 p-6 group hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] transition-all duration-300">
-                    <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-orange-500 rounded-full opacity-10 blur-2xl group-hover:scale-110 transition-transform duration-500"></div>
-                    <div class="relative">
-                        <div class="flex items-center justify-between mb-6">
-                            <a href="{{ route('reports.daily', ['storeFilter' => 'bakso']) }}" wire:navigate class="p-3 bg-orange-500 rounded-2xl text-white shadow-[0_10px_20px_rgba(249,115,22,0.5)] ring-4 ring-orange-100 border-2 border-white group-hover:bg-orange-900 transition-colors duration-300 cursor-pointer relative z-20">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v11.494m-9-5.747h18"/></svg>
-                            </a>
-                            <span class="text-xs font-bold text-orange-600 bg-orange-50 px-3 py-1.5 rounded-full border border-orange-100">+Hari Ini</span>
-                        </div>
-                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Penjualan Bakso</h3>
-                        <p class="mt-1 text-3xl font-bold text-slate-800 tracking-tight">Rp {{ number_format($baksoStoreTodaySales, 0, ',', '.') }}</p>
+                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Total Penjualan</h3>
+                        <p class="mt-1 text-3xl font-bold text-slate-800 tracking-tight">Rp {{ number_format($todaySales, 0, ',', '.') }}</p>
                     </div>
                 </div>
 
@@ -493,31 +478,6 @@
                         </div>
                     </a>
 
-                    <!-- Laporan Keuangan Toko -->
-                    <a href="{{ route('financials.nanang-store') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-emerald-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
-                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
-                            <div class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(16,185,129,0.6)] group-hover:scale-110 group-hover:bg-emerald-900 transition-all duration-300 ring-4 ring-emerald-100 border-2 border-white">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">Keuangan Toko</h3>
-                                <p class="text-xs text-slate-500 mt-1 font-medium">Laporan lengkap</p>
-                            </div>
-                        </div>
-                    </a>
-
-                    <!-- Laporan Keuangan Bakso -->
-                    <a href="{{ route('financials.giling-bakso') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-orange-300 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
-                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
-                            <div class="w-16 h-16 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(249,115,22,0.6)] group-hover:scale-110 group-hover:bg-orange-900 transition-all duration-300 ring-4 ring-orange-100 border-2 border-white">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-orange-600 transition-colors">Keuangan Bakso</h3>
-                                <p class="text-xs text-slate-500 mt-1 font-medium">Laporan lengkap</p>
-                            </div>
-                        </div>
-                    </a>
                 </div>
             </section>
 
@@ -535,7 +495,7 @@
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-slate-700 transition-colors">Update System</h3>
+                                <h3 class="font-bold text-slate-800 group-hover:text-slate-700 transition-colors">Update System (Server)</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Versi Aplikasi</p>
                             </div>
                         </div>
@@ -548,7 +508,7 @@
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-green-700 transition-colors">Database Backup</h3>
+                                <h3 class="font-bold text-slate-800 group-hover:text-green-700 transition-colors">Database Backup (Server)</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Backup & Restore</p>
                             </div>
                         </div>
@@ -561,8 +521,34 @@
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-800 group-hover:text-blue-700 transition-colors">Dokumentasi</h3>
+                                <h3 class="font-bold text-slate-800 group-hover:text-blue-700 transition-colors">Dokumentasi (Server)</h3>
                                 <p class="text-xs text-slate-500 mt-1 font-medium">Panduan Sistem</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Pengaturan Struk -->
+                    <a href="{{ route('settings.receipt') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-pink-500 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-pink-600 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(236,72,153,0.6)] group-hover:scale-110 group-hover:bg-pink-900 transition-all duration-300 ring-4 ring-pink-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-pink-700 transition-colors">Pengaturan Struk (Server)</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Header/Footer Struk</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Aktivasi Lisensi -->
+                    <a href="{{ route('settings.license') }}" wire:navigate class="group bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.08)] border border-slate-200 hover:shadow-[0_15px_40px_rgb(0,0,0,0.12)] hover:border-yellow-500 hover:bg-slate-50 transition-all duration-300 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center space-y-4 relative z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-yellow-500 text-white flex items-center justify-center shadow-[0_10px_25px_rgba(234,179,8,0.6)] group-hover:scale-110 group-hover:bg-yellow-800 transition-all duration-300 ring-4 ring-yellow-100 border-2 border-white">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 11H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 group-hover:text-yellow-600 transition-colors">Aktivasi Lisensi</h3>
+                                <p class="text-xs text-slate-500 mt-1 font-medium">Upgrade ke PRO</p>
                             </div>
                         </div>
                     </a>

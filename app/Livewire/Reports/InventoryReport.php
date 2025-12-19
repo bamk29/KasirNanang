@@ -17,7 +17,7 @@ class InventoryReport extends Component
 
     public $categoryFilter = '';
     public $stockFilter = 'all';
-    public $storeFilter = ''; // 'giling_bakso' or 'nanang_store'
+    // public $storeFilter = ''; // Removed
     public $search = '';
     public $sortField = 'name';
     public $sortDirection = 'asc';
@@ -105,13 +105,8 @@ class InventoryReport extends Component
             ->when($this->categoryFilter, function ($query) {
                 return $query->where('category_id', $this->categoryFilter);
             })
-            ->when($this->storeFilter, function ($query) {
-                if ($this->storeFilter === 'giling_bakso') {
-                    return $query->where('category_id', 1);
-                } elseif ($this->storeFilter === 'nanang_store') {
-                    return $query->where('category_id', '!=', 1);
-                }
-            })
+            // Store Filter Removed
+
             ->when($this->stockFilter === 'low', function ($query) {
                 return $query->where('stock', '<=', 10);
             })

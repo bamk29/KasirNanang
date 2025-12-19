@@ -12,7 +12,7 @@ class StockVarianceReport extends Component
     public $startDate;
     public $endDate;
     public $categoryFilter = 'all';
-    public $storeFilter = 'all';
+    // public $storeFilter = 'all'; // Removed
     public $varianceFilter = 'all'; // all, variance_only, critical
 
     public function mount()
@@ -49,12 +49,8 @@ class StockVarianceReport extends Component
         }])
         ->where('product_type', '!=', 'bundle');
 
-        // Apply store filter
-        if ($this->storeFilter === 'bakso') {
-            $query->where('category_id', 1);
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $query->where('category_id', '!=', 1);
-        }
+        // Store Filter Removed
+
 
         // Apply category filter
         if ($this->categoryFilter !== 'all') {

@@ -41,14 +41,7 @@
                         <option value="out">Out of Stock (0)</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Store Unit</label>
-                    <select wire:model.live="storeFilter" class="block w-full rounded-lg border-gray-200 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 sm:text-sm transition duration-150 ease-in-out">
-                        <option value="">All Stores</option>
-                        <option value="giling_bakso">Giling Bakso</option>
-                        <option value="nanang_store">Nanang Store</option>
-                    </select>
-                </div>
+                <!-- Store Filter Removed -->
             </div>
         </div>
 

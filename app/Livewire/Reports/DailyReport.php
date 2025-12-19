@@ -13,7 +13,7 @@ class DailyReport extends Component
     public $selectedDate;
 
     #[Url]
-    public $storeFilter = 'all'; // all, bakso, nanang_store
+    // public $storeFilter = 'all'; // Removed
 
     public $summary = [];
 
@@ -21,7 +21,7 @@ class DailyReport extends Component
 
     public $salesByPaymentMethod = [];
 
-    
+
 
     public function mount()
     {
@@ -38,16 +38,7 @@ class DailyReport extends Component
             $q->whereDate('created_at', $date)->where('status', 'completed');
         })->with(['product', 'transaction']); // Eager load relationships
 
-        // 2. Apply store filter
-        if ($this->storeFilter === 'bakso') {
-            $detailsQuery->whereHas('product', function ($q) {
-                $q->where('category_id', 1);
-            });
-        } elseif ($this->storeFilter === 'nanang_store') {
-            $detailsQuery->whereHas('product', function ($q) {
-                $q->where('category_id', '!=', 1);
-            });
-        }
+        // Store filter removed (Single Store Mode)
 
         $filteredDetails = $detailsQuery->get();
 
@@ -152,11 +143,7 @@ class DailyReport extends Component
             return $item;
         })->sortByDesc('total_profit')->values()->all();
 
-        // 4. Group details by transaction to calculate payment methods (Re-implemented to use adjusted values)
-        // Note: This is slightly complex because we need to sum the *adjusted* subtotals per transaction
-        // But we already have the adjusted subtotals calculated above.
-        // Simpler approach: Iterate through details again or aggregate during the first loop.
-        // Let's aggregate during the first loop.
+        // 4. Group details by payment method
         
         $salesByPaymentMethod = [
             'cash' => 0,
@@ -164,14 +151,11 @@ class DailyReport extends Component
             'debt' => 0,
         ];
         
-        // Track total discounts given based on allocation flags
         $totalDiscount = 0;
-        $transactionDiscountData = []; // Store transaction-level data for discount calculation
 
         foreach ($filteredDetails as $detail) {
              // Calculate Reduction Ratio (Duplicate logic, but safe)
             $transaction = $detail->transaction;
-            $transactionId = $transaction->id;
             $grossTotal = $transaction->total_amount + $transaction->total_reduction_amount;
             $ratio = $grossTotal > 0 ? ($transaction->total_amount / $grossTotal) : 1;
             $adjustedSubtotal = $detail->subtotal * $ratio;
@@ -180,77 +164,14 @@ class DailyReport extends Component
             if (array_key_exists($paymentMethod, $salesByPaymentMethod)) {
                 $salesByPaymentMethod[$paymentMethod] += $adjustedSubtotal;
             }
-            
-            // Track filtered items' gross subtotal per transaction for discount allocation
-            if (!isset($transactionDiscountData[$transactionId])) {
-                $transactionDiscountData[$transactionId] = [
-                    'filtered_gross' => 0,
-                    'total_reduction' => $transaction->total_reduction_amount ?? 0,
-                    'discount_for_bakso' => $transaction->discount_for_bakso ?? false,
-                    'discount_for_nanang' => $transaction->discount_for_nanang ?? false,
-                    'transaction' => $transaction,
-                ];
-            }
-            $transactionDiscountData[$transactionId]['filtered_gross'] += $detail->subtotal;
         }
         
-        // Calculate discount based on allocation flags and store filter
-        foreach ($transactionDiscountData as $data) {
-            $transaction = $data['transaction'];
-            $filteredGross = $data['filtered_gross'];
-            $totalReduction = $data['total_reduction'];
-            $discountForBakso = $data['discount_for_bakso'];
-            $discountForNanang = $data['discount_for_nanang'];
-            
-            if ($totalReduction <= 0) {
-                continue; // No discount to allocate
-            }
-            
-            // Get transaction's total gross (all items, not just filtered)
-            $transactionGross = $transaction->total_amount + $transaction->total_reduction_amount;
-            
-            if ($transactionGross <= 0) {
-                continue;
-            }
-            
-            // Determine discount allocation based on flags and filter
-            if ($this->storeFilter === 'bakso') {
-                // Filter Bakso: only count discount if it was allocated to Bakso
-                if ($discountForBakso && !$discountForNanang) {
-                    // 100% discount to Bakso
-                    $totalDiscount += $totalReduction;
-                } elseif ($discountForBakso && $discountForNanang) {
-                    // Split proportionally, count Bakso's portion
-                    $proportion = $filteredGross / $transactionGross;
-                    $totalDiscount += $totalReduction * $proportion;
-                } elseif (!$discountForBakso && !$discountForNanang) {
-                    // No checkbox selected: proportional fallback
-                    $proportion = $filteredGross / $transactionGross;
-                    $totalDiscount += $totalReduction * $proportion;
-                }
-                // If only Nanang checked, Bakso gets 0 discount
-                
-            } elseif ($this->storeFilter === 'nanang_store') {
-                // Filter Nanang Store: only count discount if it was allocated to Nanang
-                if ($discountForNanang && !$discountForBakso) {
-                    // 100% discount to Nanang
-                    $totalDiscount += $totalReduction;
-                } elseif ($discountForBakso && $discountForNanang) {
-                    // Split proportionally, count Nanang's portion
-                    $proportion = $filteredGross / $transactionGross;
-                    $totalDiscount += $totalReduction * $proportion;
-                } elseif (!$discountForBakso && !$discountForNanang) {
-                    // No checkbox selected: proportional fallback
-                    $proportion = $filteredGross / $transactionGross;
-                    $totalDiscount += $totalReduction * $proportion;
-                }
-                // If only Bakso checked, Nanang gets 0 discount
-                
-            } else {
-                // Filter "Semua": count full discount
-                $totalDiscount += $totalReduction;
-            }
-        }
+        // Count total reduction from unique transactions
+        // Note: Logic simplified as we don't need to split by store anymore
+        $date = Carbon::parse($this->selectedDate);
+        $totalDiscount = Transaction::whereDate('created_at', $date)
+            ->where('status', 'completed')
+            ->sum('total_reduction_amount');
 
         $transactions = $filteredDetails->groupBy('transaction_id'); // Keep this for count
         
@@ -262,12 +183,6 @@ class DailyReport extends Component
             'sales_by_payment' => $salesByPaymentMethod,
             'total_discount' => $totalDiscount,
         ];
-    }
-
-    public function setStoreFilter($filter)
-    {
-        $this->storeFilter = $filter;
-        $this->runReport();
     }
 
     public function render()

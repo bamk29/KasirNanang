@@ -132,15 +132,7 @@
         <!-- Filters -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <!-- Category Filter -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Business Unit</label>
-                    <select wire:model.live="categoryFilter" class="w-full rounded-lg border-slate-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
-                        <option value="all">Semua Unit</option>
-                        <option value="giling_bakso">Giling Bakso</option>
-                        <option value="nanang_store">Nanang Store</option>
-                    </select>
-                </div>
+                <!-- Business Unit Filter Removed -->
 
                 <!-- Period Filter -->
                 <div>

@@ -14,9 +14,7 @@ return new class extends Migration
         Schema::table('products', function (Blueprint $table) {
              // Index key length 50 is sufficient for searching abbreviations
              // Using DB::raw for custom index length if needed, or Schema if supported
-             try {
-                $table->index([\Illuminate\Support\Facades\DB::raw('description(50)')], 'products_description_index');
-             } catch (\Exception $e) {}
+            $table->index(['description'], 'products_description_index');
         });
     }
 

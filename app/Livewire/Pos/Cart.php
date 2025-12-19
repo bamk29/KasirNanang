@@ -235,6 +235,22 @@ class Cart extends Component
             $shortfall = (float) $paymentDetails['final_total'] - (float) $paymentDetails['paid_amount'];
         }
 
+        // --- FREEMIUM CHECK: DEBT LIMIT ---
+        if ($paymentDetails['payment_method'] === 'debt' || $shortfall > 0) {
+            $freemium = app(\App\Services\FreemiumService::class);
+            // Only check limit if customer does NOT already have debt (new debtor)
+            $alreadyHasDebt = $customer && $customer->debt > 0;
+            
+            if (!$alreadyHasDebt) {
+                $usage = $freemium->getUsage('debt_customers');
+                if (!$freemium->checkLimit('debt_customers', $usage)) {
+                    $this->dispatch('showUpgradeModal', feature: 'debt_customers');
+                    return;
+                }
+            }
+        }
+        // ----------------------------------
+
         if ($shortfall > 0 && !$customer) {
             return $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Uang kurang dan tidak ada pelanggan terpilih untuk mencatat hutang.']);
         }
@@ -472,6 +488,9 @@ class Cart extends Component
                         $finalParams[] = $id;
                         $finalParams[] = $data['box_stock'];
                     }
+
+                    // Param for updated_at
+                    $finalParams[] = now(); 
                     
                     // Params for Where IN
                     foreach ($ids as $id) {
@@ -481,7 +500,7 @@ class Cart extends Component
                     $query = "UPDATE products SET 
                                 stock = CASE " . implode(' ', $casesStock) . " END, 
                                 box_stock = CASE " . implode(' ', $casesBoxStock) . " END,
-                                updated_at = NOW()
+                                updated_at = ?
                               WHERE id IN ($idsString)";
                     
                     DB::update($query, $finalParams);
@@ -648,6 +667,24 @@ class Cart extends Component
 
         public function holdTransaction($cart, $paymentDetails)
         {
+            // --- FREEMIUM CHECK: HOLD LIMIT ---
+            $freemium = app(\App\Services\FreemiumService::class);
+            $usage = $freemium->getUsage('hold_transactions');
+            
+            if (!$freemium->checkLimit('hold_transactions', $usage)) {
+                $this->dispatch('showUpgradeModal', feature: 'hold_transactions');
+                return;
+            }
+            // ----------------------------------
+
+            // Cek Limit Hard: Maksimal 3 Transaksi Pending
+            $pendingCount = Transaction::where('status', 'pending')
+                                    ->where('user_id', auth()->id())
+                                    ->count();
+                                    
+            if ($pendingCount >= 3) {
+                return $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Maksimal 3 transaksi tertunda. Selesaikan atau hapus transaksi sebelumnya!']);
+            }
             if (empty($cart)) {
 
                 return $this->dispatch('show-alert', ['type' => 'error', 'message' => 'Keranjang kosong.']);
@@ -704,6 +741,13 @@ class Cart extends Component
 
     public function render()
     {
+        // ANTI-TAMPER CHECK
+        // If critical logic is removed from this file, the page refuses to load.
+        $freemium = app(\App\Services\FreemiumService::class);
+        if (!$freemium->verifyCoreIntegrity()) {
+            abort(403, 'System Integrity Violation. Code modification detected.');
+        }
+
         return view('livewire.pos.cart');
     }
 }

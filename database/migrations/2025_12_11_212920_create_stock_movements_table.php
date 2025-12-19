@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('stock_movements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
-            $table->enum('type', ['sale', 'purchase', 'adjustment', 'return', 'item_add', 'item_remove', 'correction']); // 'item_add/remove' generic for manual edits
+            $table->enum('type', ['sale', 'purchase', 'adjustment', 'return', 'item_add', 'item_remove', 'correction', 'stock_opname', 'manual_receipt']); // 'item_add/remove' generic for manual edits
             $table->decimal('quantity', 15, 2); // Can be negative for output
             $table->decimal('stock_before', 15, 2);
             $table->decimal('stock_after', 15, 2);

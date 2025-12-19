@@ -14,7 +14,6 @@ return new class extends Migration
         if (!Schema::hasTable('cash_drawers')) {
             Schema::create('cash_drawers', function (Blueprint $table) {
                 $table->id();
-                $table->string('business_unit', 50); // 'nanang', 'giling', 'main'
                 $table->string('opened_by_name')->nullable(); // Snapshot of user name
                 $table->decimal('starting_cash', 15, 2);
                 $table->decimal('final_balance', 15, 2)->nullable();

@@ -50,8 +50,14 @@ class TransactionHistory extends Component
             ->latest()
             ->paginate(20);
 
+        // Freemium Check for UI
+        $freemium = app(\App\Services\FreemiumService::class);
+        $usage = $freemium->getUsage('corrections_daily');
+        $canCorrect = $freemium->checkLimit('corrections_daily', $usage);
+
         return view('livewire.reports.transaction-history', [
             'transactions' => $transactions,
+            'canCorrect' => $canCorrect,
         ]);
     }
 
@@ -154,6 +160,18 @@ class TransactionHistory extends Component
 
     public function correctTransaction($transactionId)
     {
+        // Freemium Check
+        $freemium = app(\App\Services\FreemiumService::class);
+        $usage = $freemium->getUsage('corrections_daily');
+        
+        if (!$freemium->checkLimit('corrections_daily', $usage)) {
+            $this->dispatch('showUpgradeModal', feature: 'corrections_daily');
+            return;
+        }
+
+        // Track Usage
+        $freemium->trackUsage('corrections_daily');
+
         // Find the transaction with necessary relations to ensure accurate cancellation
         $transaction = Transaction::with(['details', 'customer'])->findOrFail($transactionId);
 

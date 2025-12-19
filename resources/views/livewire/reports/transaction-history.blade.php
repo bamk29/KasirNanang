@@ -2,6 +2,16 @@
     <div class="bg-white overflow-x-auto shadow-sm sm:rounded-lg p-6">
         <h2 class="text-2xl font-semibold mb-4">Riwayat Transaksi</h2>
 
+        @if(!$canCorrect)
+            <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
+                <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div>
+                    <h3 class="font-bold text-red-800">Batas Koreksi Harian Tercapai</h3>
+                    <p class="text-sm text-red-600">Anda sudah menggunakan fitur koreksi hari ini (Limit Mode Gratis: 1x/hari). Silakan tunggu besok atau upgrade ke versi PRO.</p>
+                </div>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
                 <label for="selectedDate" class="block text-sm font-medium text-gray-700">Pilih Tanggal</label>
@@ -51,7 +61,11 @@
                                 <span class="text-gray-300 mx-1">|</span>
                                 <button wire:click="openPaymentModal({{ $transaction->id }})" class="text-blue-600 hover:text-blue-900">Ubah Pembayaran</button>
                                 <span class="text-gray-300 mx-1">|</span>
-                                <button wire:click="correctTransaction({{ $transaction->id }})" wire:confirm="Anda yakin ingin mengoreksi transaksi ini? Transaksi lama akan dibatalkan dan keranjang akan diisi kembali untuk diperbaiki." class="text-green-600 hover:text-green-900">Koreksi</button>
+                                @if($canCorrect)
+                                    <button wire:click="correctTransaction({{ $transaction->id }})" wire:confirm="Anda yakin ingin mengoreksi transaksi ini? Transaksi lama akan dibatalkan dan keranjang akan diisi kembali untuk diperbaiki." class="text-green-600 hover:text-green-900">Koreksi</button>
+                                @else
+                                    <span class="text-gray-400 cursor-not-allowed" title="Batas koreksi harian tercapai">Koreksi</span>
+                                @endif
                                 <span class="text-gray-300 mx-1">|</span>
                                 <button wire:click="cancelTransaction({{ $transaction->id }})" wire:confirm="Apakah Anda yakin ingin membatalkan transaksi ini? Stok, hutang, dan data keuangan terkait akan dikembalikan ke kondisi semula."
                                     class="text-red-600 hover:text-red-900">Batalkan</button>
