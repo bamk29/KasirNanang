@@ -139,6 +139,14 @@ class ProductController extends Controller
         });
         
         // Ensure values are re-indexed and unique
+        
+        // DEBUG: Log the first product to see what's actually being returned
+        if ($products->isNotEmpty()) {
+            \Illuminate\Support\Facades\Log::info('DEBUG: API Product Sample', ['first_item' => $products->first()]);
+        } else {
+             \Illuminate\Support\Facades\Log::info('DEBUG: API Product Empty', ['count' => 0]);
+        }
+        
         return response()->json($products->unique('id')->values());
     }
 
