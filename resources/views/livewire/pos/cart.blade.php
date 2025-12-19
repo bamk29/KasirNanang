@@ -1439,7 +1439,13 @@
                              this.addToCart(this.productForModal, this.quantityModalValue);
                          }
                     }
+                    
                     this.closeQuantityModal();
+                    
+                    // WORKFLOW IMPROVEMENT: Return focus to Product List / Search
+                    setTimeout(() => {
+                        window.dispatchEvent(new CustomEvent('focus-product-search'));
+                    }, 350); // Wait for modal close
                 }
             }
         }

@@ -504,6 +504,18 @@
                     this.$store.ui.isBottomNavVisible = true;
                 });
 
+                // WORKFLOW FIX: Listen for focus return request from Cart (after Quantity Save)
+                window.addEventListener('focus-product-search', () => {
+                    this.$nextTick(() => {
+                        if (this.$refs.searchInput) {
+                            this.$refs.searchInput.focus();
+                            // Optional: Restore last selection visual state?
+                            // For now, focusing search allows "Arrow Down" to resume navigation perfectly.
+                            this.formattedSearchQuery = this.searchQuery; // Ensure sync
+                        }
+                    });
+                });
+
                 this.$watch('searchQuery', (value) => {
                     console.log('👀 Watcher ACTIVE. Query:', value, 'Ignore:', this.ignoreNextSearchQueryWatch, 'IsScanning:', this.isScanning); // DEBUG watcher
                     
@@ -997,7 +1009,7 @@
 
             // Product Search Methods
             fetchCategories() {
-                fetch('/api/categories', {
+                fetch('/api/categories?t=' + Date.now(), {
                     headers: {
                         'X-XSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
